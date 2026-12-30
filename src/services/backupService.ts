@@ -192,14 +192,6 @@ export function exportDatabaseToKml(db: FieldDatabase): void {
   );
 }
 
-export interface ImportSummary {
-  sites: number;
-  jointboxes: number;
-  markers: number;
-  savedRoutes: number;
-  tickets: number;
-}
-
 export function parseJsonBackup(text: string): FieldDatabase {
   const parsed = JSON.parse(text) as Partial<FieldDatabase>;
   if (!parsed || typeof parsed !== 'object') {

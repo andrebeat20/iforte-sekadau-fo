@@ -51,8 +51,6 @@ import {
   subscribeTeamRealtime,
 } from './services/teamSyncService';
 import { computeRoadRoute } from './services/routesService';
-import type { FirebaseUserInfo } from './services/firebaseService';
-import { isFirebaseConfigured, subscribeAuthState } from './services/firebaseService';
 import { computePathDistance, generateId } from './utils/geo';
 import { useGeolocation } from './hooks/useGeolocation';
 import { useMediaQuery } from './hooks/useMediaQuery';
@@ -116,9 +114,8 @@ export default function App() {
   const [otdrPreselectSiteAId, setOtdrPreselectSiteAId] = useState<string | null>(null);
   const [otdrPreselectRouteId, setOtdrPreselectRouteId] = useState<string | null>(null);
 
-  // Backup / Sync Modal, Lightbox, Supabase Team Sync & Firebase Auth
+  // Backup / Sync Modal, Lightbox & Supabase Team Sync
   const [backupModalOpen, setBackupModalOpen] = useState(false);
-  const [firebaseUser, setFirebaseUser] = useState<FirebaseUserInfo | null>(null);
   const [lightboxPayload, setLightboxPayload] = useState<LightboxPayload | null>(null);
   const [teamRoomId, setTeamRoomId] = useState<string>(() => getActiveTeamRoomId());
   const [teamSyncStatus, setTeamSyncStatus] = useState<TeamSyncStatus>(() =>
@@ -392,20 +389,6 @@ export default function App() {
     },
     [showToast]
   );
-
-  // Optional Firebase Auth listener
-  useEffect(() => {
-    if (!isFirebaseConfigured()) return;
-    let unsub: (() => void) | null = null;
-    subscribeAuthState((user) => setFirebaseUser(user))
-      .then((fn) => {
-        unsub = fn;
-      })
-      .catch(() => {});
-    return () => {
-      unsub?.();
-    };
-  }, []);
 
   // Geolocation
   const { position: gpsPosition, loading: gpsLoading, requestCurrentPosition } = useGeolocation();
@@ -1291,7 +1274,7 @@ export default function App() {
                   ) : teamSyncStatus === 'syncing' ? (
                     <span className="w-2 h-2 rounded-full bg-amber-300 shrink-0" />
                   ) : null}
-                  {teamSyncStatus === 'live' || teamSyncStatus === 'syncing' || firebaseUser ? (
+                  {teamSyncStatus === 'live' || teamSyncStatus === 'syncing' ? (
                     <Cloud className="w-3.5 h-3.5 text-sky-200" />
                   ) : (
                     <Database className="w-3.5 h-3.5" />
@@ -1383,7 +1366,7 @@ export default function App() {
               {teamSyncStatus === 'live' && (
                 <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
               )}
-              {teamSyncStatus === 'live' || teamSyncStatus === 'syncing' || firebaseUser ? (
+              {teamSyncStatus === 'live' || teamSyncStatus === 'syncing' ? (
                 <Cloud className="w-4 h-4 text-[#005BAC]" />
               ) : (
                 <Database className="w-4 h-4 text-[#005BAC]" />
@@ -1499,8 +1482,6 @@ export default function App() {
           setSelectedJbId(null);
           setSelectedMarkerId(null);
         }}
-        firebaseUser={firebaseUser}
-        onFirebaseUserChange={setFirebaseUser}
         teamRoomId={teamRoomId}
         teamSyncStatus={teamSyncStatus}
         lastSyncedAt={lastSyncedAt}

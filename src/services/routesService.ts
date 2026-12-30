@@ -254,11 +254,3 @@ export async function computeRoadRoute(
   setCache(key, entry);
   return { ...entry, fromCache: false };
 }
-
-export function getRouteCacheSize(): number {
-  return routeCache.size;
-}
-
-export function clearRouteCache(): void {
-  routeCache.clear();
-}
