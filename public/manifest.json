@@ -1,0 +1,10 @@
+{
+  "name": "iForte Field FO - Area Sekadau",
+  "short_name": "iForte FO",
+  "description": "Aplikasi Lapangan Fiber Optic iForte Area Sekadau (Koridor Backbone Sanggau - Sekadau)",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#0F172A",
+  "orientation": "any"
+}

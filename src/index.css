@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+:root {
+  --iforte-blue: #005BAC;
+  --iforte-blue-dark: #003E78;
+  --iforte-blue-light: #0077D9;
+  --iforte-ice: #EFF6FF;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  }
+
+  * {
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    font-size: 15px;
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  }
+
+  @media (min-width: 1024px) {
+    input,
+    select,
+    textarea,
+    button {
+      font-size: 13px;
+    }
+  }
+}
+
+.iforte-header-bg {
+  background: linear-gradient(135deg, #00386B 0%, #005BAC 60%, #0074D4 100%);
+}
+
+.iforte-btn-primary {
+  background: linear-gradient(180deg, #0068C4 0%, #00529B 100%);
+  color: #FFFFFF;
+}
+
+.iforte-btn-primary:hover {
+  background: linear-gradient(180deg, #005BAC 0%, #00427E 100%);
+}
+
+.font-mono-num {
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pb-safe-nav {
+  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Hardware-accelerated panel transitions (transform & opacity ONLY for 60fps on mobile/tablet) */
+.gpu-drawer {
+  will-change: transform;
+  transition: transform 200ms ease-out;
+}
+
+.gpu-sheet {
+  will-change: transform;
+  transition: transform 220ms ease-out;
+}
+
+.gpu-fade {
+  will-change: opacity;
+  transition: opacity 160ms ease-out;
+}
+
+/* Minimum 44x44px touch targets for outdoor field use */
+.touch-target {
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+/* Clean lightweight scrollbar */
+.scroll-area {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.scroll-area::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.scroll-area::-webkit-scrollbar-thumb {
+  background-color: #93C5FD;
+  border-radius: 3px;
+}
+
+.scroll-area::-webkit-scrollbar-track {
+  background: #F0F6FC;
+}
