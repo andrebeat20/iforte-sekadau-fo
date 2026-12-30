@@ -27,6 +27,11 @@ import { formatCoords, generateId, googleMapsNavUrl } from '../../utils/geo';
 import { CoordInputGroup } from '../common/CoordInputGroup';
 import { PhotoGalleryStrip, PhotoPickerSection } from '../common/PhotoPickerSection';
 import type { LightboxPayload } from '../common/PhotoPickerSection';
+import { useConfirm } from '../common/ConfirmDialogProvider';
+
+function normalizeUniqueKey(value: string): string {
+  return value.trim().toLowerCase().replace(/\s+/g, ' ');
+}
 
 function portStatusBadgeClass(status: SitePortStatus): string {
   switch (status) {
@@ -242,6 +247,7 @@ export const SitePanel: React.FC<SitePanelProps> = ({
   onStartOtdrFromSite,
   onOpenPhotoLightbox,
 }) => {
+  const { confirm } = useConfirm();
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 160);
 
@@ -334,10 +340,36 @@ export const SitePanel: React.FC<SitePanelProps> = ({
     setFormOpen(true);
   };
 
+  const duplicateNameSite = useMemo(() => {
+    const key = normalizeUniqueKey(name);
+    if (!key) return undefined;
+    return sites.find((s) => s.id !== editingId && normalizeUniqueKey(s.name) === key);
+  }, [sites, editingId, name]);
+
+  const duplicateSiteIdSite = useMemo(() => {
+    const key = normalizeUniqueKey(siteId);
+    if (!key) return undefined;
+    return sites.find(
+      (s) => s.id !== editingId && s.siteId && normalizeUniqueKey(s.siteId) === key
+    );
+  }, [sites, editingId, siteId]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
       setFormError('Nama Site wajib diisi.');
+      return;
+    }
+    if (duplicateNameSite) {
+      setFormError(
+        `Nama Site "${duplicateNameSite.name}" sudah terdaftar. Gunakan nama lain agar tidak terjadi data ganda.`
+      );
+      return;
+    }
+    if (duplicateSiteIdSite) {
+      setFormError(
+        `Site ID "${duplicateSiteIdSite.siteId}" sudah digunakan oleh Site "${duplicateSiteIdSite.name}".`
+      );
       return;
     }
     if (!coords) {
@@ -369,11 +401,18 @@ export const SitePanel: React.FC<SitePanelProps> = ({
     setDetailSiteId(payload.id);
   };
 
-  const handleDelete = (site: Site) => {
-    if (window.confirm(`Hapus Site "${site.name}" beserta data Port ODP dan fotonya?`)) {
-      onDeleteSite(site.id);
-      if (detailSiteId === site.id) setDetailSiteId(null);
-    }
+  const handleDelete = async (site: Site) => {
+    const ok = await confirm({
+      title: 'Hapus Site / ODP?',
+      highlight: site.siteId ? `${site.name} (${site.siteId})` : site.name,
+      message:
+        'Seluruh data Port ODP dan dokumentasi foto yang tersimpan pada site ini akan ikut terhapus permanen.',
+      confirmLabel: 'Ya, Hapus Site',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    onDeleteSite(site.id);
+    if (detailSiteId === site.id) setDetailSiteId(null);
   };
 
   // Port ODP CRUD
@@ -433,9 +472,17 @@ export const SitePanel: React.FC<SitePanelProps> = ({
     setPortFormOpen(false);
   };
 
-  const handleDeletePort = (portId: string) => {
+  const handleDeletePort = async (portId: string) => {
     if (!activeDetailSite) return;
-    if (!window.confirm('Hapus data Port ODP ini?')) return;
+    const targetPort = (activeDetailSite.ports || []).find((p) => p.id === portId);
+    const ok = await confirm({
+      title: 'Hapus Port ODP?',
+      highlight: targetPort ? `Port #${targetPort.portNumber} — ${targetPort.direction}` : undefined,
+      message: 'Data letak port dan status arah pada port ini akan dihapus dari daftar Site.',
+      confirmLabel: 'Ya, Hapus Port',
+      tone: 'danger',
+    });
+    if (!ok) return;
     const nextPorts = (activeDetailSite.ports || []).filter((p) => p.id !== portId);
     onSaveSite(
       {
@@ -515,10 +562,22 @@ export const SitePanel: React.FC<SitePanelProps> = ({
             <input
               type="text"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (formError) setFormError(null);
+              }}
               placeholder="Contoh: POP Sekadau / ODP Sosok 01"
-              className="w-full min-h-[42px] px-3 rounded border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-[#005BAC]"
+              className={`w-full min-h-[42px] px-3 rounded border bg-white text-slate-900 text-sm focus:outline-none ${
+                duplicateNameSite
+                  ? 'border-red-500 ring-1 ring-red-400'
+                  : 'border-slate-300 focus:border-[#005BAC]'
+              }`}
             />
+            {duplicateNameSite && (
+              <p className="mt-1 text-[11px] font-bold text-red-700">
+                Nama Site &ldquo;{duplicateNameSite.name}&rdquo; sudah ada — tidak boleh sama.
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-2">
@@ -529,10 +588,22 @@ export const SitePanel: React.FC<SitePanelProps> = ({
               <input
                 type="text"
                 value={siteId}
-                onChange={(e) => setSiteId(e.target.value)}
+                onChange={(e) => {
+                  setSiteId(e.target.value);
+                  if (formError) setFormError(null);
+                }}
                 placeholder="IF-SKD-01"
-                className="w-full min-h-[42px] px-3 rounded border border-slate-300 bg-white text-slate-900 font-mono-num text-sm focus:outline-none focus:border-[#005BAC]"
+                className={`w-full min-h-[42px] px-3 rounded border bg-white text-slate-900 font-mono-num text-sm focus:outline-none ${
+                  duplicateSiteIdSite
+                    ? 'border-red-500 ring-1 ring-red-400'
+                    : 'border-slate-300 focus:border-[#005BAC]'
+                }`}
               />
+              {duplicateSiteIdSite && (
+                <p className="mt-1 text-[10px] font-bold text-red-700">
+                  Sudah dipakai Site {duplicateSiteIdSite.name}.
+                </p>
+              )}
             </div>
 
             <div>

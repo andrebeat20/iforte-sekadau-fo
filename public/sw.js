@@ -1,4 +1,4 @@
-const CACHE_NAME = 'iforte-fo-shell-v4';
+const CACHE_NAME = 'iforte-fo-shell-v5';
 const APP_SHELL_URLS = [
   '/',
   '/index.html',

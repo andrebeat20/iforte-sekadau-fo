@@ -25,6 +25,7 @@ import { formatCoords, formatDistance, generateId, googleMapsNavUrl } from '../.
 import { CoordInputGroup } from '../common/CoordInputGroup';
 import { PhotoGalleryStrip, PhotoPickerSection } from '../common/PhotoPickerSection';
 import type { LightboxPayload, PhotoSlotDef } from '../common/PhotoPickerSection';
+import { useConfirm } from '../common/ConfirmDialogProvider';
 
 function getMarkerPhotoSlots(category: MarkerCategory): PhotoSlotDef[] {
   const hintMap: Record<MarkerCategory, { label: string; hint: string }> = {
@@ -179,6 +180,7 @@ export const MarkerPanel: React.FC<MarkerPanelProps> = ({
   onDeleteRoute,
   onOpenPhotoLightbox,
 }) => {
+  const { confirm } = useConfirm();
   const [subTab, setSubTab] = useState<'pins' | 'routes'>('pins');
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 160);
@@ -470,10 +472,15 @@ export const MarkerPanel: React.FC<MarkerPanelProps> = ({
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      if (window.confirm(`Hapus jalur "${route.name}"?`)) {
-                        onDeleteRoute(route.id);
-                      }
+                    onClick={async () => {
+                      const ok = await confirm({
+                        title: 'Hapus Jalur Tersimpan?',
+                        highlight: route.name,
+                        message: 'Jalur ukur jarak ini akan dihapus dari daftar rute tersimpan.',
+                        confirmLabel: 'Ya, Hapus Jalur',
+                        tone: 'danger',
+                      });
+                      if (ok) onDeleteRoute(route.id);
                     }}
                     className="w-9 h-9 rounded-lg border border-slate-200 hover:bg-red-50 text-red-600 flex items-center justify-center shrink-0 cursor-pointer"
                   >
@@ -583,10 +590,15 @@ export const MarkerPanel: React.FC<MarkerPanelProps> = ({
                   isSelected={m.id === selectedMarkerId}
                   onFocus={onFocusMarker}
                   onEdit={openEdit}
-                  onDelete={(item) => {
-                    if (window.confirm(`Hapus marker "${item.title}"?`)) {
-                      onDeleteMarker(item.id);
-                    }
+                  onDelete={async (item) => {
+                    const ok = await confirm({
+                      title: 'Hapus Marker Lapangan?',
+                      highlight: `${item.title} (${item.category})`,
+                      message: 'Pin marker beserta foto yang tersimpan pada titik ini akan dihapus.',
+                      confirmLabel: 'Ya, Hapus Marker',
+                      tone: 'danger',
+                    });
+                    if (ok) onDeleteMarker(item.id);
                   }}
                   onPreviewPhotos={onOpenPhotoLightbox}
                 />

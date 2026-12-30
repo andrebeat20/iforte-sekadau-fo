@@ -41,6 +41,7 @@ import {
 import { computeRoadRoute } from '../../services/routesService';
 import { CoordInputGroup } from '../common/CoordInputGroup';
 import { JointboxIcon } from '../common/FieldIcons';
+import { useConfirm } from '../common/ConfirmDialogProvider';
 
 interface OtdrPanelProps {
   sites: Site[];
@@ -97,6 +98,7 @@ export const OtdrPanel: React.FC<OtdrPanelProps> = ({
   onOpenTicketsTab,
   onFocusPoint,
 }) => {
+  const { confirm } = useConfirm();
   const [sourceMode, setSourceMode] = useState<SegmentSourceMode>(() =>
     backboneSegments.length > 0 ? 'backbone' : 'sites'
   );
@@ -726,10 +728,16 @@ export const OtdrPanel: React.FC<OtdrPanelProps> = ({
                     {activeBackbone && (
                       <button
                         type="button"
-                        onClick={() => {
-                          if (window.confirm(`Hapus segmen "${activeBackbone.name}"?`)) {
-                            onDeleteBackboneSegment(activeBackbone.id);
-                          }
+                        onClick={async () => {
+                          const ok = await confirm({
+                            title: 'Hapus Segmen Backbone?',
+                            highlight: activeBackbone.name,
+                            message:
+                              'Segmen backbone manual ini akan dihapus dari daftar pilihan OTDR.',
+                            confirmLabel: 'Ya, Hapus Segmen',
+                            tone: 'danger',
+                          });
+                          if (ok) onDeleteBackboneSegment(activeBackbone.id);
                         }}
                         title="Hapus Segmen"
                         className="w-[42px] min-h-[42px] rounded border border-gray-300 hover:bg-red-50 text-red-700 flex items-center justify-center shrink-0 cursor-pointer"

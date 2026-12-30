@@ -24,6 +24,7 @@ import {
 import type { TeamAuthUser, TeamSyncStatus } from '../../services/teamSyncService';
 import { isTeamSyncConfigured } from '../../services/teamSyncService';
 import { InstallAppCard } from '../common/InstallAppCard';
+import { useConfirm } from '../common/ConfirmDialogProvider';
 
 interface BackupSyncModalProps {
   open: boolean;
@@ -77,6 +78,7 @@ export const BackupSyncModal: React.FC<BackupSyncModalProps> = ({
   authUser,
   onTeamLogout,
 }) => {
+  const { confirm } = useConfirm();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
   const [statusMsg, setStatusMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -352,12 +354,16 @@ export const BackupSyncModal: React.FC<BackupSyncModalProps> = ({
             </span>
             <button
               type="button"
-              onClick={() => {
-                if (
-                  window.confirm(
-                    'Hapus SEMUA data lokal di perangkat ini (Site, Port ODP, JB, Marker, Jalur, Tiket, Foto)?'
-                  )
-                ) {
+              onClick={async () => {
+                const ok = await confirm({
+                  title: 'Reset Semua Data Lokal?',
+                  highlight: 'Site, Port ODP, JB, Marker, Jalur, Tiket & Foto',
+                  message:
+                    'Seluruh data di perangkat ini akan dikosongkan. Pastikan Anda sudah ekspor backup JSON/KML terlebih dahulu jika diperlukan.',
+                  confirmLabel: 'Ya, Kosongkan Semua',
+                  tone: 'danger',
+                });
+                if (ok) {
                   onClearAll();
                   setStatusMsg({ type: 'ok', text: 'Semua data lokal berhasil dikosongkan.' });
                 }

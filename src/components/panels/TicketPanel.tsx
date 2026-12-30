@@ -48,6 +48,7 @@ import {
 import { useDebounce } from '../../hooks/useDebounce';
 import { PhotoGalleryStrip, PhotoPickerSection } from '../common/PhotoPickerSection';
 import type { LightboxPayload } from '../common/PhotoPickerSection';
+import { useConfirm } from '../common/ConfirmDialogProvider';
 
 function hasValidFaultCoords(t: OtdrTicket): boolean {
   if (t.hasOtdrPlot === false) return false;
@@ -134,6 +135,7 @@ export const TicketPanel: React.FC<TicketPanelProps> = ({
   onStartOtdrForSpan,
   onOpenPhotoLightbox,
 }) => {
+  const { confirm } = useConfirm();
   const [filterMode, setFilterMode] = useState<TicketFilterMode>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedQuery = useDebounce(searchQuery, 180);
@@ -1038,10 +1040,16 @@ export const TicketPanel: React.FC<TicketPanelProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => {
-                      if (window.confirm('Hapus tiket gangguan ini beserta seluruh fotonya?')) {
-                        onDeleteTicket(t.id);
-                      }
+                    onClick={async () => {
+                      const ok = await confirm({
+                        title: 'Hapus Riwayat Tiket?',
+                        highlight: t.title,
+                        message:
+                          'Data tiket gangguan, laporan CIR, dan seluruh foto (OTDR/kejadian/JB baru) pada tiket ini akan ikut terhapus.',
+                        confirmLabel: 'Ya, Hapus Tiket',
+                        tone: 'danger',
+                      });
+                      if (ok) onDeleteTicket(t.id);
                     }}
                     className="w-8 h-8 rounded-lg border border-slate-200 hover:bg-red-50 text-red-700 flex items-center justify-center shrink-0 cursor-pointer"
                     title="Hapus Tiket"

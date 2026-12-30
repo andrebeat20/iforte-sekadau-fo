@@ -67,9 +67,11 @@ import { SaveRouteModal } from './components/modals/SaveRouteModal';
 import { PhotoLightbox } from './components/common/PhotoLightbox';
 import type { LightboxPayload } from './components/common/PhotoPickerSection';
 import { LoginScreen } from './components/auth/LoginScreen';
+import { useConfirm } from './components/common/ConfirmDialogProvider';
 
 export default function App() {
   const isDesktop = useMediaQuery('(min-width: 1024px)');
+  const { confirm } = useConfirm();
 
   // Authentication Gate (wajib login agar aman saat online di domain publik)
   const [authUser, setAuthUser] = useState<TeamAuthUser | null>(null);
@@ -180,11 +182,18 @@ export default function App() {
   }, []);
 
   const handleTeamLogout = useCallback(async () => {
-    if (!window.confirm('Keluar dari akun teknisi di perangkat ini?')) return;
+    const ok = await confirm({
+      title: 'Keluar dari Aplikasi?',
+      highlight: authUser ? `Akun: ${authUser.displayName}` : undefined,
+      message: 'Anda perlu memasukkan username dan password lagi untuk membuka aplikasi.',
+      confirmLabel: 'Ya, Keluar',
+      tone: 'primary',
+    });
+    if (!ok) return;
     await signOutTeam();
     setAuthUser(null);
     setBackupModalOpen(false);
-  }, []);
+  }, [authUser, confirm]);
 
   // Network online/offline listener + auto-flush pending offline photos & team sync
   useEffect(() => {

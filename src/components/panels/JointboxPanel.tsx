@@ -41,6 +41,11 @@ import { formatCoords, generateId, googleMapsNavUrl } from '../../utils/geo';
 import { CoordInputGroup } from '../common/CoordInputGroup';
 import { PhotoGalleryStrip, PhotoPickerSection } from '../common/PhotoPickerSection';
 import type { LightboxPayload } from '../common/PhotoPickerSection';
+import { useConfirm } from '../common/ConfirmDialogProvider';
+
+function normalizeUniqueKey(value: string): string {
+  return value.trim().toLowerCase().replace(/\s+/g, ' ');
+}
 
 const TiaBadge: React.FC<{ num: number; prefix: 'T' | 'C' }> = ({ num, prefix }) => {
   const c = getTiaColor(num);
@@ -273,6 +278,7 @@ export const JointboxPanel: React.FC<JointboxPanelProps> = ({
   onFocusJb,
   onOpenPhotoLightbox,
 }) => {
+  const { confirm, confirmAction } = useConfirm();
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 160);
   const [filterMode, setFilterMode] = useState<'all' | 'cc'>('all');
@@ -405,14 +411,40 @@ export const JointboxPanel: React.FC<JointboxPanelProps> = ({
     setFormOpen(true);
   };
 
+  const duplicateCodeJb = useMemo(() => {
+    const key = normalizeUniqueKey(code);
+    if (!key) return undefined;
+    return jointboxes.find((j) => j.id !== editingId && normalizeUniqueKey(j.code) === key);
+  }, [jointboxes, editingId, code]);
+
+  const duplicateLocationJb = useMemo(() => {
+    const key = normalizeUniqueKey(locationName);
+    if (!key) return undefined;
+    return jointboxes.find(
+      (j) => j.id !== editingId && normalizeUniqueKey(j.locationName) === key
+    );
+  }, [jointboxes, editingId, locationName]);
+
   const handleSaveJbSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!code.trim()) {
       setFormError('Kode JB wajib diisi (contoh: JB-SKD-01).');
       return;
     }
+    if (duplicateCodeJb) {
+      setFormError(
+        `Kode Jointbox "${duplicateCodeJb.code}" sudah terdaftar. Gunakan kode lain agar tidak terjadi data ganda.`
+      );
+      return;
+    }
     if (!locationName.trim()) {
       setFormError('Nama Lokasi wajib diisi.');
+      return;
+    }
+    if (duplicateLocationJb) {
+      setFormError(
+        `Nama Lokasi "${duplicateLocationJb.locationName}" sudah dipakai oleh ${duplicateLocationJb.code}. Gunakan nama lokasi berbeda.`
+      );
       return;
     }
     if (!coords) {
@@ -442,11 +474,18 @@ export const JointboxPanel: React.FC<JointboxPanelProps> = ({
     setDetailJbId(payload.id);
   };
 
-  const handleDeleteJb = (jb: Jointbox) => {
-    if (window.confirm(`Hapus Jointbox "${jb.code} — ${jb.locationName}" beserta catatan core-nya?`)) {
-      onDeleteJb(jb.id);
-      if (detailJbId === jb.id) setDetailJbId(null);
-    }
+  const handleDeleteJb = async (jb: Jointbox) => {
+    const ok = await confirm({
+      title: 'Hapus Jointbox (JB)?',
+      highlight: `${jb.code} — ${jb.locationName}`,
+      message:
+        'Seluruh tabel sambungan core TIA-598, tautan Change-Core, dan foto pada Jointbox ini akan ikut terhapus permanen.',
+      confirmLabel: 'Ya, Hapus JB',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    onDeleteJb(jb.id);
+    if (detailJbId === jb.id) setDetailJbId(null);
   };
 
   // Core Splice CRUD inside activeDetailJb
@@ -554,18 +593,30 @@ export const JointboxPanel: React.FC<JointboxPanelProps> = ({
     setCoreFormOpen(false);
   };
 
-  const handleDeleteCore = (core: CoreSplice) => {
+  const handleDeleteCore = async (core: CoreSplice) => {
     if (!activeDetailJb) return;
     const partnerJb = core.pairedJbId ? jbById.get(core.pairedJbId) : undefined;
     if (core.status === 'Change-Core' && core.changeCoreGroupId && partnerJb) {
-      const deleteBoth = window.confirm(
-        `Core ini tertaut Change-Core dengan ${partnerJb.code}.\n\nKlik OK untuk hapus di ${activeDetailJb.code} DAN pasangan pengembaliannya di ${partnerJb.code}.\nKlik Cancel untuk membatalkan.`
-      );
-      if (!deleteBoth) return;
-      onDeleteCoreWithPartnerSync(activeDetailJb.id, core, true);
+      const action = await confirmAction({
+        title: 'Hapus Core Change-Core?',
+        highlight: `${activeDetailJb.code} ⇄ ${partnerJb.code} (${core.linkName || 'Change-Core'})`,
+        message: `Core ini tertaut Change-Core dengan ${partnerJb.code}. Pilih apakah ingin menghapus di kedua JB sekaligus atau hanya di ${activeDetailJb.code}.`,
+        confirmLabel: `Hapus di ${activeDetailJb.code} & ${partnerJb.code}`,
+        secondaryLabel: `Hapus Hanya di ${activeDetailJb.code}`,
+        tone: 'danger',
+      });
+      if (action === 'cancel') return;
+      onDeleteCoreWithPartnerSync(activeDetailJb.id, core, action === 'confirm');
       return;
     }
-    if (!window.confirm('Hapus catatan sambungan core ini?')) return;
+    const ok = await confirm({
+      title: 'Hapus Sambungan Core?',
+      highlight: core.linkName || `T${core.fromTube}/C${core.fromCore} → T${core.toTube}/C${core.toCore}`,
+      message: 'Catatan sambungan core ini akan dihapus dari tabel Jointbox.',
+      confirmLabel: 'Ya, Hapus Core',
+      tone: 'danger',
+    });
+    if (!ok) return;
     onDeleteCoreWithPartnerSync(activeDetailJb.id, core, false);
   };
 
@@ -612,10 +663,22 @@ export const JointboxPanel: React.FC<JointboxPanelProps> = ({
               <input
                 type="text"
                 value={code}
-                onChange={(e) => setCode(e.target.value)}
+                onChange={(e) => {
+                  setCode(e.target.value);
+                  if (formError) setFormError(null);
+                }}
                 placeholder="JB-SKD-01"
-                className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white font-mono-num text-sm uppercase focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className={`w-full min-h-[44px] px-3 rounded-xl border bg-white font-mono-num text-sm uppercase focus:outline-none ${
+                  duplicateCodeJb
+                    ? 'border-red-500 ring-1 ring-red-400'
+                    : 'border-slate-300 focus:ring-2 focus:ring-blue-600'
+                }`}
               />
+              {duplicateCodeJb && (
+                <p className="mt-1 text-[10px] font-bold text-red-700">
+                  Kode {duplicateCodeJb.code} sudah dipakai!
+                </p>
+              )}
             </div>
 
             <div>
@@ -643,10 +706,22 @@ export const JointboxPanel: React.FC<JointboxPanelProps> = ({
             <input
               type="text"
               value={locationName}
-              onChange={(e) => setLocationName(e.target.value)}
+              onChange={(e) => {
+                setLocationName(e.target.value);
+                if (formError) setFormError(null);
+              }}
               placeholder="Contoh: Simpang Peniti / Depan SPBU Sekadau"
-              className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className={`w-full min-h-[44px] px-3 rounded-xl border bg-white text-sm focus:outline-none ${
+                duplicateLocationJb
+                  ? 'border-red-500 ring-1 ring-red-400'
+                  : 'border-slate-300 focus:ring-2 focus:ring-blue-600'
+              }`}
             />
+            {duplicateLocationJb && (
+              <p className="mt-1 text-[11px] font-bold text-red-700">
+                Nama lokasi sudah dipakai oleh {duplicateLocationJb.code} — tidak boleh sama.
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
