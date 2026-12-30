@@ -2,18 +2,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeftRight,
   BookmarkPlus,
-  Camera,
   Check,
-  CheckCircle2,
   ChevronLeft,
   ClipboardCheck,
   Copy,
   Crosshair,
   ExternalLink,
-  FileText,
   History,
   Loader2,
-  MapPin,
   Plus,
   RefreshCw,
   Trash2,
@@ -26,17 +22,11 @@ import type {
   OtdrDirection,
   OtdrResult,
   OtdrTicket,
-  PhotoRef,
   SavedRoute,
   Site,
   SlackIntervalMeters,
-  TicketCirData,
 } from '../../types/field';
-import {
-  INCIDENT_CAUSES,
-  POLE_SPACING_METERS,
-  TICKET_PHOTO_SLOTS,
-} from '../../types/field';
+import { POLE_SPACING_METERS } from '../../types/field';
 import {
   calculateOtdrRoadDistance,
   computePathDistance,
@@ -51,43 +41,18 @@ import {
 import { computeRoadRoute } from '../../services/routesService';
 import { CoordInputGroup } from '../common/CoordInputGroup';
 import { JointboxIcon } from '../common/FieldIcons';
-import { PhotoGalleryStrip, PhotoPickerSection } from '../common/PhotoPickerSection';
-import type { LightboxPayload } from '../common/PhotoPickerSection';
-
-function formatCirWhatsAppText(t: OtdrTicket): string {
-  const cir = t.cir;
-  const lines = [
-    `*LAPORAN CIR KEGIATAN FO — iFORTE SEKADAU*`,
-    cir?.cirNumber ? `No. CIR / Tiket : ${cir.cirNumber}` : null,
-    `Segmen          : ${t.segmentName || t.title}`,
-    `Arah Ukur       : ${t.sourceLabel} -> ${t.targetLabel}`,
-    `Jarak OTDR      : ${formatDistance(t.otdrDistanceMeters)} (~${t.poleCount ?? Math.round(t.otdrDistanceMeters / POLE_SPACING_METERS)} tiang)`,
-    `Koordinat Putus : ${formatCoords(t.faultPoint.lat, t.faultPoint.lng)}`,
-    `Google Maps     : ${googleMapsNavUrl(t.faultPoint.lat, t.faultPoint.lng)}`,
-    cir?.cause ? `Penyebab Putus  : ${cir.cause}` : null,
-    cir?.newJbCreated
-      ? `Pembuatan JB    : Ya${cir.newJbCode ? ` (${cir.newJbCode})` : ''}`
-      : null,
-    cir?.actionSummary ? `CIR Kegiatan    : ${cir.actionSummary}` : null,
-    cir?.finalLossDb ? `Redaman Akhir   : ${cir.finalLossDb}` : null,
-    cir?.technician ? `Tim Teknisi     : ${cir.technician}` : null,
-    cir?.startTime || cir?.finishTime
-      ? `Waktu Kerja     : ${cir.startTime || '-'} s/d ${cir.finishTime || '-'}`
-      : null,
-    t.notes ? `Catatan         : ${t.notes}` : null,
-    `Status          : ${t.status}`,
-  ];
-  return lines.filter(Boolean).join('\n');
-}
 
 interface OtdrPanelProps {
   sites: Site[];
   backboneSegments: BackboneSegment[];
   jointboxes: Jointbox[];
   savedRoutes: SavedRoute[];
-  tickets: OtdrTicket[];
+  ticketsCount: number;
+  activeTicketsCount: number;
   activeResult: OtdrResult | null;
   preselectedSiteAId: string | null;
+  preselectedSiteBId: string | null;
+  preselectedBackboneId: string | null;
   preselectedRouteId: string | null;
   onConsumePreselect: () => void;
   pickedCoords: LatLng | null;
@@ -100,11 +65,8 @@ interface OtdrPanelProps {
   onDeleteBackboneSegment: (id: string) => void;
   onSetOtdrResult: (result: OtdrResult | null, autoFocus?: boolean) => void;
   onSaveTicket: (ticket: OtdrTicket) => void;
-  onUpdateTicket: (ticket: OtdrTicket) => void;
-  onToggleTicketStatus: (ticketId: string) => void;
-  onDeleteTicket: (ticketId: string) => void;
+  onOpenTicketsTab: () => void;
   onFocusPoint: (lat: number, lng: number, zoom?: number) => void;
-  onOpenPhotoLightbox: (payload: LightboxPayload) => void;
 }
 
 type SegmentSourceMode = 'backbone' | 'sites' | 'savedRoute';
@@ -114,9 +76,12 @@ export const OtdrPanel: React.FC<OtdrPanelProps> = ({
   backboneSegments,
   jointboxes,
   savedRoutes,
-  tickets,
+  ticketsCount,
+  activeTicketsCount,
   activeResult,
   preselectedSiteAId,
+  preselectedSiteBId,
+  preselectedBackboneId,
   preselectedRouteId,
   onConsumePreselect,
   pickedCoords,
@@ -129,13 +94,9 @@ export const OtdrPanel: React.FC<OtdrPanelProps> = ({
   onDeleteBackboneSegment,
   onSetOtdrResult,
   onSaveTicket,
-  onUpdateTicket,
-  onToggleTicketStatus,
-  onDeleteTicket,
+  onOpenTicketsTab,
   onFocusPoint,
-  onOpenPhotoLightbox,
 }) => {
-  const [subTab, setSubTab] = useState<'calc' | 'tickets'>('calc');
   const [sourceMode, setSourceMode] = useState<SegmentSourceMode>(() =>
     backboneSegments.length > 0 ? 'backbone' : 'sites'
   );
@@ -172,84 +133,8 @@ export const OtdrPanel: React.FC<OtdrPanelProps> = ({
   const [tracking, setTracking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedCoords, setCopiedCoords] = useState(false);
-  const [copiedCirTicketId, setCopiedCirTicketId] = useState<string | null>(null);
   const [ticketSavedToast, setTicketSavedToast] = useState(false);
   const [ticketNote, setTicketNote] = useState('');
-
-  // Edit CIR & Dokumentasi Foto pada Riwayat Tiket
-  const [editingTicketId, setEditingTicketId] = useState<string | null>(null);
-  const [cirNumber, setCirNumber] = useState('');
-  const [cirCause, setCirCause] = useState('');
-  const [cirCustomCause, setCirCustomCause] = useState('');
-  const [cirTechnician, setCirTechnician] = useState('');
-  const [cirNewJbCreated, setCirNewJbCreated] = useState(false);
-  const [cirNewJbCode, setCirNewJbCode] = useState('');
-  const [cirActionSummary, setCirActionSummary] = useState('');
-  const [cirFinalLossDb, setCirFinalLossDb] = useState('');
-  const [cirStartTime, setCirStartTime] = useState('');
-  const [cirFinishTime, setCirFinishTime] = useState('');
-  const [cirNotes, setCirNotes] = useState('');
-  const [cirPhotos, setCirPhotos] = useState<PhotoRef[]>([]);
-
-  const editingTicket = useMemo(
-    () => (editingTicketId ? tickets.find((t) => t.id === editingTicketId) || null : null),
-    [editingTicketId, tickets]
-  );
-
-  const openTicketCirEditor = (t: OtdrTicket) => {
-    setEditingTicketId(t.id);
-    setCirNumber(t.cir?.cirNumber || '');
-    const savedCause = t.cir?.cause || '';
-    const isPreset = (INCIDENT_CAUSES as readonly string[]).includes(savedCause);
-    setCirCause(isPreset ? savedCause : savedCause ? 'Lainnya' : '');
-    setCirCustomCause(isPreset ? '' : savedCause);
-    setCirTechnician(t.cir?.technician || '');
-    setCirNewJbCreated(Boolean(t.cir?.newJbCreated));
-    setCirNewJbCode(t.cir?.newJbCode || '');
-    setCirActionSummary(t.cir?.actionSummary || '');
-    setCirFinalLossDb(t.cir?.finalLossDb || '');
-    setCirStartTime(t.cir?.startTime || '');
-    setCirFinishTime(t.cir?.finishTime || '');
-    setCirNotes(t.notes || '');
-    setCirPhotos(t.photos || []);
-  };
-
-  const handleSaveTicketCir = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingTicket) return;
-    const resolvedCause =
-      cirCause === 'Lainnya' ? cirCustomCause.trim() || 'Lainnya' : cirCause.trim();
-
-    const cirData: TicketCirData = {
-      cirNumber: cirNumber.trim() || undefined,
-      cause: resolvedCause || undefined,
-      technician: cirTechnician.trim() || undefined,
-      newJbCreated: cirNewJbCreated || undefined,
-      newJbCode: cirNewJbCreated ? cirNewJbCode.trim().toUpperCase() || undefined : undefined,
-      actionSummary: cirActionSummary.trim() || undefined,
-      finalLossDb: cirFinalLossDb.trim() || undefined,
-      startTime: cirStartTime.trim() || undefined,
-      finishTime: cirFinishTime.trim() || undefined,
-    };
-
-    const hasAnyCir = Object.values(cirData).some((v) => v !== undefined && v !== false);
-
-    onUpdateTicket({
-      ...editingTicket,
-      notes: cirNotes.trim(),
-      cir: hasAnyCir ? cirData : undefined,
-      photos: cirPhotos.length > 0 ? cirPhotos : undefined,
-    });
-    setEditingTicketId(null);
-  };
-
-  const handleCopyCirReport = async (t: OtdrTicket) => {
-    const ok = await copyToClipboard(formatCirWhatsAppText(t));
-    if (ok) {
-      setCopiedCirTicketId(t.id);
-      window.setTimeout(() => setCopiedCirTicketId(null), 2000);
-    }
-  };
 
   // Receive picked coordinates from map for manual Backbone Segment form
   useEffect(() => {
@@ -263,24 +148,38 @@ export const OtdrPanel: React.FC<OtdrPanelProps> = ({
     }
   }, [pickedCoords, pickedTargetType, segFormOpen, onConsumePickedCoords]);
 
-  // Handle preselection from Site card or SavedRoute card
+  // Handle preselection from Site card, SavedRoute card, or Parsed NOC Ticket
   useEffect(() => {
-    if (preselectedSiteAId) {
-      setSubTab('calc');
+    if (preselectedBackboneId) {
+      setSourceMode('backbone');
+      setSelectedBackboneId(preselectedBackboneId);
+      onConsumePreselect();
+    } else if (preselectedSiteAId || preselectedSiteBId) {
       setSourceMode('sites');
-      setSiteAId(preselectedSiteAId);
-      if (siteBId === preselectedSiteAId) {
+      if (preselectedSiteAId) {
+        setSiteAId(preselectedSiteAId);
+      }
+      if (preselectedSiteBId) {
+        setSiteBId(preselectedSiteBId);
+      } else if (preselectedSiteAId && siteBId === preselectedSiteAId) {
         const other = sites.find((s) => s.id !== preselectedSiteAId);
         setSiteBId(other?.id || '');
       }
       onConsumePreselect();
     } else if (preselectedRouteId) {
-      setSubTab('calc');
       setSourceMode('savedRoute');
       setSavedRouteId(preselectedRouteId);
       onConsumePreselect();
     }
-  }, [preselectedSiteAId, preselectedRouteId, siteBId, sites, onConsumePreselect]);
+  }, [
+    preselectedBackboneId,
+    preselectedSiteAId,
+    preselectedSiteBId,
+    preselectedRouteId,
+    siteBId,
+    sites,
+    onConsumePreselect,
+  ]);
 
   // Keep selections valid
   useEffect(() => {
@@ -591,6 +490,7 @@ export const OtdrPanel: React.FC<OtdrPanelProps> = ({
       title: `${activeResult.segmentName} (${formatDistance(activeResult.otdrDistanceMeters)})`,
       status: 'Aktif',
       notes: ticketNote.trim(),
+      hasOtdrPlot: true,
       createdAt: Date.now(),
     };
     onSaveTicket(ticket);
@@ -598,8 +498,6 @@ export const OtdrPanel: React.FC<OtdrPanelProps> = ({
     setTicketSavedToast(true);
     window.setTimeout(() => setTicketSavedToast(false), 2500);
   };
-
-  const activeTicketCount = tickets.filter((t) => t.status === 'Aktif').length;
 
   // Subview: Manual Backbone Segment Creation Form
   if (segFormOpen) {
@@ -745,423 +643,22 @@ export const OtdrPanel: React.FC<OtdrPanelProps> = ({
         </p>
       </div>
 
-      {/* Sub-tabs: Pelacak | Riwayat Tiket */}
-      <div className="grid grid-cols-2 border border-blue-200 rounded-md overflow-hidden bg-white shadow-2xs">
-        <button
-          type="button"
-          onClick={() => setSubTab('calc')}
-          className={`min-h-[38px] text-xs font-bold cursor-pointer ${
-            subTab === 'calc' ? 'bg-[#005BAC] text-white' : 'text-slate-700 hover:bg-blue-50'
-          }`}
-        >
-          Ukur OTDR
-        </button>
-        <button
-          type="button"
-          onClick={() => setSubTab('tickets')}
-          className={`min-h-[38px] text-xs font-bold flex items-center justify-center gap-1 cursor-pointer border-l border-blue-200 ${
-            subTab === 'tickets' ? 'bg-[#005BAC] text-white' : 'text-slate-700 hover:bg-blue-50'
-          }`}
-        >
-          <History className="w-3.5 h-3.5" />
-          Riwayat Tiket ({activeTicketCount}/{tickets.length})
-        </button>
-      </div>
+      {/* Pintasan Cepat ke Tab Riwayat Tiket & NOC */}
+      <button
+        type="button"
+        onClick={onOpenTicketsTab}
+        className="w-full min-h-[38px] px-3 rounded-lg border border-blue-200 bg-white hover:bg-blue-50 text-[#00478A] text-xs font-bold flex items-center justify-between gap-2 shadow-2xs cursor-pointer"
+      >
+        <span className="flex items-center gap-1.5">
+          <History className="w-3.5 h-3.5 text-[#005BAC]" />
+          Arsip Riwayat Tiket &amp; Baca WA NOC
+        </span>
+        <span className="px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-[10px] font-extrabold font-mono-num">
+          {activeTicketsCount} aktif / {ticketsCount}
+        </span>
+      </button>
 
-      {subTab === 'tickets' ? (
-        editingTicket ? (
-          <form onSubmit={handleSaveTicketCir} className="space-y-3">
-            <div className="flex items-center justify-between gap-2 pb-2 border-b border-blue-200">
-              <button
-                type="button"
-                onClick={() => setEditingTicketId(null)}
-                className="min-h-[38px] px-2 -ml-2 rounded hover:bg-blue-50 text-[#00386B] font-bold text-xs flex items-center gap-1 cursor-pointer"
-              >
-                <ChevronLeft className="w-4 h-4" />
-                Kembali ke Tiket
-              </button>
-              <span className="text-xs font-bold text-[#00386B]">CIR &amp; Foto Dokumentasi</span>
-            </div>
-
-            <div className="rounded-md bg-white border border-blue-200 p-2.5 text-xs space-y-0.5">
-              <p className="font-bold text-[#00386B]">{editingTicket.title}</p>
-              <p className="text-[11px] font-mono-num text-slate-600">
-                {formatCoords(editingTicket.faultPoint.lat, editingTicket.faultPoint.lng)}
-              </p>
-            </div>
-
-            {/* CIR Kegiatan Fields (Semua Opsional) */}
-            <div className="rounded-md bg-white border border-blue-200 p-3 space-y-2.5">
-              <p className="text-xs font-bold text-[#00386B] flex items-center gap-1.5">
-                <FileText className="w-4 h-4 text-[#005BAC]" />
-                Laporan CIR Kegiatan (Opsional)
-              </p>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-0.5">
-                    No. CIR / Tiket
-                  </label>
-                  <input
-                    type="text"
-                    value={cirNumber}
-                    onChange={(e) => setCirNumber(e.target.value)}
-                    placeholder="CIR-SKD-001"
-                    className="w-full min-h-[38px] px-2.5 rounded border border-slate-300 bg-white text-xs font-mono-num"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-0.5">
-                    Tim / Teknisi
-                  </label>
-                  <input
-                    type="text"
-                    value={cirTechnician}
-                    onChange={(e) => setCirTechnician(e.target.value)}
-                    placeholder="Nama teknisi"
-                    className="w-full min-h-[38px] px-2.5 rounded border border-slate-300 bg-white text-xs"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                  Penyebab Gangguan / Putus Kabel
-                </label>
-                <div className="flex flex-wrap gap-1">
-                  {INCIDENT_CAUSES.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setCirCause(cirCause === c ? '' : c)}
-                      className={`min-h-[32px] px-2 rounded border text-[11px] font-bold cursor-pointer ${
-                        cirCause === c
-                          ? 'bg-red-700 text-white border-red-800'
-                          : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-red-50'
-                      }`}
-                    >
-                      {c}
-                    </button>
-                  ))}
-                </div>
-                {cirCause === 'Lainnya' && (
-                  <input
-                    type="text"
-                    value={cirCustomCause}
-                    onChange={(e) => setCirCustomCause(e.target.value)}
-                    placeholder="Ketik penyebab lainnya..."
-                    className="mt-1.5 w-full min-h-[38px] px-2.5 rounded border border-slate-300 bg-white text-xs"
-                  />
-                )}
-              </div>
-
-              {/* Pembuatan JB Baru */}
-              <div className="rounded border border-blue-100 bg-[#EFF6FF]/60 p-2 space-y-1.5">
-                <label className="flex items-center gap-2 text-xs font-bold text-[#00386B] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={cirNewJbCreated}
-                    onChange={(e) => setCirNewJbCreated(e.target.checked)}
-                    className="w-4 h-4 accent-[#005BAC]"
-                  />
-                  <span>Ada Pembuatan JB Baru di lokasi kejadian</span>
-                </label>
-                {cirNewJbCreated && (
-                  <input
-                    type="text"
-                    value={cirNewJbCode}
-                    onChange={(e) => setCirNewJbCode(e.target.value)}
-                    placeholder="Kode JB Baru (contoh: JB-SKD-05)"
-                    className="w-full min-h-[38px] px-2.5 rounded border border-blue-300 bg-white text-xs font-mono-num uppercase"
-                  />
-                )}
-              </div>
-
-              <div className="grid grid-cols-3 gap-1.5">
-                <div>
-                  <label className="block text-[10px] font-bold text-slate-700 mb-0.5">
-                    Jam Mulai
-                  </label>
-                  <input
-                    type="text"
-                    value={cirStartTime}
-                    onChange={(e) => setCirStartTime(e.target.value)}
-                    placeholder="13:00"
-                    className="w-full min-h-[38px] px-2 rounded border border-slate-300 bg-white text-xs font-mono-num"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-bold text-slate-700 mb-0.5">
-                    Jam Selesai
-                  </label>
-                  <input
-                    type="text"
-                    value={cirFinishTime}
-                    onChange={(e) => setCirFinishTime(e.target.value)}
-                    placeholder="15:30"
-                    className="w-full min-h-[38px] px-2 rounded border border-slate-300 bg-white text-xs font-mono-num"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-bold text-slate-700 mb-0.5">
-                    Redaman Akhir
-                  </label>
-                  <input
-                    type="text"
-                    value={cirFinalLossDb}
-                    onChange={(e) => setCirFinalLossDb(e.target.value)}
-                    placeholder="-18.5 dBm"
-                    className="w-full min-h-[38px] px-2 rounded border border-slate-300 bg-white text-xs font-mono-num"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-0.5">
-                  Uraian CIR Kegiatan / Pekerjaan
-                </label>
-                <textarea
-                  rows={3}
-                  value={cirActionSummary}
-                  onChange={(e) => setCirActionSummary(e.target.value)}
-                  placeholder="Contoh: Pemotongan kabel rusak kena gigit tikus, tarik ulang slack 20 m, pembuatan JB baru Dome 48C, splicing 24 core selesai & link UP."
-                  className="w-full p-2.5 rounded border border-slate-300 bg-white text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-0.5">
-                  Catatan Tambahan
-                </label>
-                <input
-                  type="text"
-                  value={cirNotes}
-                  onChange={(e) => setCirNotes(e.target.value)}
-                  placeholder="Catatan lapangan tambahan..."
-                  className="w-full min-h-[38px] px-2.5 rounded border border-slate-300 bg-white text-xs"
-                />
-              </div>
-            </div>
-
-            {/* 3 Slot Foto Dokumentasi Opsional (Kejadian, JB Baru, CIR Kegiatan) */}
-            <PhotoPickerSection
-              title="Foto Hasil Pengerjaan & CIR (Opsional)"
-              slots={TICKET_PHOTO_SLOTS}
-              photos={cirPhotos}
-              onChange={setCirPhotos}
-              onPreview={onOpenPhotoLightbox}
-            />
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setEditingTicketId(null)}
-                className="flex-1 min-h-[44px] rounded border border-slate-300 bg-white text-slate-800 text-xs font-bold cursor-pointer"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                className="flex-1 min-h-[44px] rounded iforte-btn-primary text-xs font-bold cursor-pointer"
-              >
-                Simpan CIR &amp; Foto
-              </button>
-            </div>
-          </form>
-        ) : (
-          <div className="space-y-2.5">
-            {tickets.length === 0 ? (
-              <div className="rounded-md border border-dashed border-blue-200 bg-white p-5 text-center space-y-1">
-                <p className="text-sm font-bold text-[#00386B]">Belum Ada Riwayat Tiket</p>
-                <p className="text-xs text-slate-600">
-                  Simpan hasil pelacakan OTDR, lalu lengkapi foto lokasi kejadian, pembuatan JB
-                  baru, dan CIR kegiatan di sini.
-                </p>
-              </div>
-            ) : (
-              tickets.map((t) => {
-                const isAktif = t.status === 'Aktif';
-                const cir = t.cir;
-                const photoCount = t.photos?.length || 0;
-                return (
-                  <div
-                    key={t.id}
-                    className={`rounded-md border p-3 bg-white shadow-xs space-y-2 ${
-                      isAktif ? 'border-red-400 border-l-4 border-l-red-600' : 'border-blue-200 border-l-4 border-l-emerald-600'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                              isAktif ? 'bg-red-700 text-white' : 'bg-emerald-700 text-white'
-                            }`}
-                          >
-                            {t.status}
-                          </span>
-                          {cir?.cirNumber && (
-                            <span className="px-1.5 py-0.5 rounded bg-blue-50 border border-blue-200 text-[#005BAC] text-[10px] font-bold font-mono-num">
-                              {cir.cirNumber}
-                            </span>
-                          )}
-                          {cir?.cause && (
-                            <span className="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-950 text-[10px] font-bold">
-                              {cir.cause}
-                            </span>
-                          )}
-                          {cir?.newJbCreated && (
-                            <span className="px-1.5 py-0.5 rounded bg-indigo-100 border border-indigo-300 text-indigo-900 text-[10px] font-bold">
-                              JB Baru{cir.newJbCode ? `: ${cir.newJbCode}` : ''}
-                            </span>
-                          )}
-                        </div>
-
-                        <h4 className="text-xs font-bold text-[#00386B]">{t.title}</h4>
-
-                        <p className="text-[11px] text-slate-700 font-mono-num">
-                          OTDR: {formatDistance(t.otdrDistanceMeters)} · ~
-                          {t.poleCount ?? Math.round(t.otdrDistanceMeters / POLE_SPACING_METERS)}{' '}
-                          tiang · Sisa: {formatDistance(t.remainingMeters)}
-                        </p>
-                        <p className="text-[11px] font-mono-num text-slate-500">
-                          {new Date(t.createdAt).toLocaleString('id-ID', {
-                            day: '2-digit',
-                            month: 'short',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}{' '}
-                          · {formatCoords(t.faultPoint.lat, t.faultPoint.lng)}
-                        </p>
-
-                        {cir?.actionSummary && (
-                          <div className="rounded bg-[#F8FBFF] border border-blue-100 px-2 py-1.5 text-xs text-slate-800 space-y-0.5">
-                            <p className="text-[10px] font-bold text-[#005BAC] uppercase">
-                              CIR Kegiatan
-                            </p>
-                            <p className="leading-snug">{cir.actionSummary}</p>
-                            {(cir.technician || cir.startTime || cir.finishTime || cir.finalLossDb) && (
-                              <p className="text-[10px] text-slate-600 pt-0.5 font-mono-num">
-                                {[
-                                  cir.technician ? `Tim: ${cir.technician}` : null,
-                                  cir.startTime || cir.finishTime
-                                    ? `${cir.startTime || '-'}–${cir.finishTime || '-'}`
-                                    : null,
-                                  cir.finalLossDb ? `Loss: ${cir.finalLossDb}` : null,
-                                ]
-                                  .filter(Boolean)
-                                  .join(' · ')}
-                              </p>
-                            )}
-                          </div>
-                        )}
-
-                        {t.notes && (
-                          <p className="text-xs text-slate-700 bg-slate-100 rounded px-2 py-1">
-                            {t.notes}
-                          </p>
-                        )}
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (window.confirm('Hapus tiket gangguan ini beserta fotonya?')) {
-                            onDeleteTicket(t.id);
-                          }
-                        }}
-                        className="w-8 h-8 rounded border border-slate-200 hover:bg-red-50 text-red-700 flex items-center justify-center shrink-0 cursor-pointer"
-                        title="Hapus Tiket"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-
-                    {/* Thumbnail Foto Kejadian / JB Baru / CIR */}
-                    {photoCount > 0 && (
-                      <div className="pt-1 border-t border-slate-100">
-                        <PhotoGalleryStrip
-                          photos={t.photos}
-                          slots={TICKET_PHOTO_SLOTS}
-                          onPreview={onOpenPhotoLightbox}
-                          compact
-                        />
-                      </div>
-                    )}
-
-                    {/* CIR & Copy Report Row */}
-                    <div className="grid grid-cols-2 gap-1.5 pt-1 border-t border-slate-100">
-                      <button
-                        type="button"
-                        onClick={() => openTicketCirEditor(t)}
-                        className="min-h-[38px] px-2 rounded bg-[#EFF6FF] hover:bg-blue-100 border border-blue-300 text-[#00478A] text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
-                      >
-                        <Camera className="w-3.5 h-3.5" />
-                        {cir || photoCount > 0
-                          ? `Edit CIR / Foto (${photoCount})`
-                          : '+ Foto & CIR'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleCopyCirReport(t)}
-                        className="min-h-[38px] px-2 rounded bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
-                      >
-                        {copiedCirTicketId === t.id ? (
-                          <>
-                            <Check className="w-3.5 h-3.5 text-emerald-700" />
-                            CIR Disalin
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5" />
-                            Salin CIR
-                          </>
-                        )}
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onSetOtdrResult(t, true);
-                          setSubTab('calc');
-                        }}
-                        className="min-h-[36px] px-2 rounded bg-[#005BAC] text-white text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
-                      >
-                        <MapPin className="w-3.5 h-3.5" />
-                        Lihat Peta
-                      </button>
-                      <a
-                        href={googleMapsNavUrl(t.faultPoint.lat, t.faultPoint.lng)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="min-h-[36px] px-2 rounded bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        Navigasi
-                      </a>
-                      <button
-                        type="button"
-                        onClick={() => onToggleTicketStatus(t.id)}
-                        className={`min-h-[36px] px-2 rounded text-xs font-bold flex items-center justify-center gap-1 cursor-pointer border ${
-                          isAktif
-                            ? 'bg-white text-emerald-800 border-emerald-700'
-                            : 'bg-white text-slate-700 border-slate-300'
-                        }`}
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        {isAktif ? 'Selesai' : 'Aktifkan'}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        )
-      ) : (
-        <form onSubmit={handleTrackSubmit} className="space-y-3">
+      <form onSubmit={handleTrackSubmit} className="space-y-3">
           {/* 2. SEGMEN BACKBONE (Bisa bikin manual / pilih Site / Rute tersimpan) */}
           <div className="rounded-md bg-white border border-blue-200 p-3 shadow-xs space-y-2">
             <div className="flex items-center justify-between gap-2">
@@ -1698,20 +1195,19 @@ export const OtdrPanel: React.FC<OtdrPanelProps> = ({
                   {ticketSavedToast ? (
                     <>
                       <ClipboardCheck className="w-4 h-4" />
-                      Tiket Tersimpan
+                      Tiket Tersimpan — Lihat di Tab Tiket
                     </>
                   ) : (
                     <>
                       <BookmarkPlus className="w-4 h-4" />
-                      Simpan Tiket Gangguan
+                      Simpan ke Riwayat Tiket
                     </>
                   )}
                 </button>
               </div>
             </div>
           )}
-        </form>
-      )}
+      </form>
     </div>
   );
 };

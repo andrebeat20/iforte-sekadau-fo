@@ -3,6 +3,7 @@ import {
   Activity,
   ChevronDown,
   ChevronUp,
+  ClipboardList,
   Cloud,
   Database,
   Loader2,
@@ -60,6 +61,7 @@ import { SitePanel } from './components/panels/SitePanel';
 import { JointboxPanel } from './components/panels/JointboxPanel';
 import { OtdrPanel } from './components/panels/OtdrPanel';
 import { MarkerPanel } from './components/panels/MarkerPanel';
+import { TicketPanel } from './components/panels/TicketPanel';
 import { BackupSyncModal } from './components/modals/BackupSyncModal';
 import { SaveRouteModal } from './components/modals/SaveRouteModal';
 import { PhotoLightbox } from './components/common/PhotoLightbox';
@@ -112,6 +114,8 @@ export default function App() {
   // OTDR Active Result & Preselection shortcuts
   const [otdrResult, setOtdrResult] = useState<OtdrResult | null>(null);
   const [otdrPreselectSiteAId, setOtdrPreselectSiteAId] = useState<string | null>(null);
+  const [otdrPreselectSiteBId, setOtdrPreselectSiteBId] = useState<string | null>(null);
+  const [otdrPreselectBackboneId, setOtdrPreselectBackboneId] = useState<string | null>(null);
   const [otdrPreselectRouteId, setOtdrPreselectRouteId] = useState<string | null>(null);
 
   // Backup / Sync Modal, Lightbox & Supabase Team Sync
@@ -957,8 +961,25 @@ export default function App() {
 
   const handleConsumeOtdrPreselect = useCallback(() => {
     setOtdrPreselectSiteAId(null);
+    setOtdrPreselectSiteBId(null);
+    setOtdrPreselectBackboneId(null);
     setOtdrPreselectRouteId(null);
   }, []);
+
+  const handleStartOtdrFromTicketSpan = useCallback(
+    (target: { siteAId?: string; siteBId?: string; backboneSegmentId?: string }) => {
+      if (target.backboneSegmentId) {
+        setOtdrPreselectBackboneId(target.backboneSegmentId);
+      } else {
+        if (target.siteAId) setOtdrPreselectSiteAId(target.siteAId);
+        if (target.siteBId) setOtdrPreselectSiteBId(target.siteBId);
+      }
+      setActiveTab('otdr');
+      if (isDesktop) setDesktopDrawerOpen(true);
+      else setMobileSheetOpen(true);
+    },
+    [isDesktop]
+  );
 
   const handleSetOtdrResult = useCallback(
     (result: OtdrResult | null, autoFocus = true) => {
@@ -1034,6 +1055,11 @@ export default function App() {
     }
   };
 
+  const activeTicketCount = useMemo(
+    () => db.tickets.filter((t) => t.status === 'Aktif').length,
+    [db.tickets]
+  );
+
   const navItems: Array<{
     id: ActiveTab;
     label: string;
@@ -1049,6 +1075,7 @@ export default function App() {
     },
     { id: 'otdr', label: 'OTDR', Icon: Activity },
     { id: 'markers', label: 'Marker', Icon: MapPin, badge: db.markers.length },
+    { id: 'tickets', label: 'Tiket', Icon: ClipboardList, badge: db.tickets.length },
   ];
 
   const visibleSites = useMemo(() => {
@@ -1112,9 +1139,12 @@ export default function App() {
             backboneSegments={db.backboneSegments}
             jointboxes={db.jointboxes}
             savedRoutes={db.savedRoutes}
-            tickets={db.tickets}
+            ticketsCount={db.tickets.length}
+            activeTicketsCount={activeTicketCount}
             activeResult={otdrResult}
             preselectedSiteAId={otdrPreselectSiteAId}
+            preselectedSiteBId={otdrPreselectSiteBId}
+            preselectedBackboneId={otdrPreselectBackboneId}
             preselectedRouteId={otdrPreselectRouteId}
             onConsumePreselect={handleConsumeOtdrPreselect}
             pickedCoords={
@@ -1140,14 +1170,11 @@ export default function App() {
             onDeleteBackboneSegment={handleDeleteBackboneSegment}
             onSetOtdrResult={handleSetOtdrResult}
             onSaveTicket={handleSaveTicket}
-            onUpdateTicket={handleUpdateTicket}
-            onToggleTicketStatus={handleToggleTicketStatus}
-            onDeleteTicket={handleDeleteTicket}
+            onOpenTicketsTab={() => setActiveTab('tickets')}
             onFocusPoint={(lat, lng, zoom) => {
               focusMap(lat, lng, zoom ?? 16);
               if (!isDesktop) setMobileSheetOpen(false);
             }}
-            onOpenPhotoLightbox={setLightboxPayload}
           />
         );
       case 'markers':
@@ -1168,6 +1195,24 @@ export default function App() {
             onFocusRoute={handleFocusRoute}
             onUseRouteInOtdr={handleUseRouteInOtdr}
             onDeleteRoute={handleDeleteRoute}
+            onOpenPhotoLightbox={setLightboxPayload}
+          />
+        );
+      case 'tickets':
+        return (
+          <TicketPanel
+            tickets={db.tickets}
+            sites={db.sites}
+            backboneSegments={db.backboneSegments}
+            onSaveTicket={handleSaveTicket}
+            onUpdateTicket={handleUpdateTicket}
+            onToggleTicketStatus={handleToggleTicketStatus}
+            onDeleteTicket={handleDeleteTicket}
+            onOpenTicketOnMap={(res) => {
+              handleSetOtdrResult(res, true);
+              if (!isDesktop) setMobileSheetOpen(false);
+            }}
+            onStartOtdrForSpan={handleStartOtdrFromTicketSpan}
             onOpenPhotoLightbox={setLightboxPayload}
           />
         );
@@ -1302,7 +1347,7 @@ export default function App() {
               </div>
             </header>
 
-            <nav className="grid grid-cols-4 border-b border-blue-200 bg-white shrink-0 shadow-2xs">
+            <nav className="grid grid-cols-5 border-b border-blue-200 bg-white shrink-0 shadow-2xs">
               {navItems.map(({ id, label, Icon, badge }) => {
                 const active = activeTab === id;
                 return (
@@ -1310,17 +1355,21 @@ export default function App() {
                     key={id}
                     type="button"
                     onClick={() => setActiveTab(id)}
-                    className={`relative min-h-[54px] flex flex-col items-center justify-center gap-1 text-[11px] font-bold border-b-[3px] cursor-pointer transition-colors ${
+                    className={`relative min-h-[54px] flex flex-col items-center justify-center gap-1 text-[10.5px] font-bold border-b-[3px] cursor-pointer transition-colors ${
                       active
                         ? 'border-[#005BAC] text-[#005BAC] bg-[#EFF6FF]'
                         : 'border-transparent text-slate-600 hover:bg-slate-50 hover:text-[#005BAC]'
                     }`}
                   >
-                    <Icon className="w-4 h-4" />
-                    <span>
-                      {label}
-                      {typeof badge === 'number' && badge > 0 ? ` (${badge})` : ''}
+                    <span className="relative">
+                      <Icon className="w-4 h-4" />
+                      {typeof badge === 'number' && badge > 0 && (
+                        <span className="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#005BAC] text-white text-[9px] font-extrabold font-mono-num flex items-center justify-center">
+                          {badge > 99 ? '99+' : badge}
+                        </span>
+                      )}
                     </span>
+                    <span>{label}</span>
                   </button>
                 );
               })}
@@ -1417,6 +1466,7 @@ export default function App() {
                     {activeTab === 'jointboxes' && 'Jointbox & Core'}
                     {activeTab === 'otdr' && 'Pelacak Titik Putus OTDR'}
                     {activeTab === 'markers' && 'Marker & Jalur'}
+                    {activeTab === 'tickets' && 'Riwayat Tiket & NOC'}
                   </span>
                   {activeTab === 'sites' && (
                     <span className="px-2 py-0.5 rounded-full bg-white/15 border border-white/25 text-sky-100 text-[10px] font-extrabold font-mono-num">
@@ -1431,6 +1481,11 @@ export default function App() {
                   {activeTab === 'markers' && (
                     <span className="px-2 py-0.5 rounded-full bg-white/15 border border-white/25 text-sky-100 text-[10px] font-extrabold font-mono-num">
                       {db.markers.length}
+                    </span>
+                  )}
+                  {activeTab === 'tickets' && (
+                    <span className="px-2 py-0.5 rounded-full bg-white/15 border border-white/25 text-sky-100 text-[10px] font-extrabold font-mono-num">
+                      {db.tickets.length}
                     </span>
                   )}
                 </div>
@@ -1469,7 +1524,7 @@ export default function App() {
               mobileSheetOpen ? '' : 'rounded-t-[20px]'
             }`}
           >
-            <div className="grid grid-cols-4 h-[64px] px-1.5">
+            <div className="grid grid-cols-5 h-[64px] px-1">
               {navItems.map(({ id, label, Icon, badge }) => {
                 const active = activeTab === id && mobileSheetOpen;
                 return (
@@ -1480,7 +1535,7 @@ export default function App() {
                     className="relative flex flex-col items-center justify-center gap-1 touch-manipulation cursor-pointer active:scale-95 transition-transform"
                   >
                     <span
-                      className={`relative w-12 h-7 rounded-full flex items-center justify-center transition-colors ${
+                      className={`relative w-11 h-7 rounded-full flex items-center justify-center transition-colors ${
                         active
                           ? 'bg-white text-[#00356B] shadow-[0_2px_10px_rgba(56,189,248,0.4)]'
                           : 'text-sky-100/80'
@@ -1489,7 +1544,7 @@ export default function App() {
                       <Icon className="w-[18px] h-[18px]" />
                       {typeof badge === 'number' && badge > 0 && (
                         <span
-                          className={`absolute -top-1 right-0.5 min-w-[16px] h-[16px] px-1 rounded-full text-[9px] font-extrabold font-mono-num flex items-center justify-center ring-2 ${
+                          className={`absolute -top-1 right-0 min-w-[16px] h-[16px] px-1 rounded-full text-[9px] font-extrabold font-mono-num flex items-center justify-center ring-2 ${
                             active
                               ? 'bg-[#0074D4] text-white ring-white'
                               : 'bg-[#38BDF8] text-[#001B38] ring-[#002850]'
@@ -1500,7 +1555,7 @@ export default function App() {
                       )}
                     </span>
                     <span
-                      className={`text-[10.5px] leading-none tracking-tight ${
+                      className={`text-[10px] leading-none tracking-tight ${
                         active ? 'font-extrabold text-white' : 'font-semibold text-sky-100/80'
                       }`}
                     >

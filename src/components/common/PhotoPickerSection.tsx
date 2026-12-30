@@ -200,25 +200,49 @@ export const PhotoPickerSection: React.FC<PhotoPickerSectionProps> = ({
                   )}
                 </div>
 
-                <label className="min-h-[36px] px-2.5 rounded border border-[#005BAC] bg-blue-50 hover:bg-blue-100 text-[#00478A] text-[11px] font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer touch-manipulation">
-                  {isBusy ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Camera className="w-3.5 h-3.5" />
-                  )}
-                  <span>{slotPhotos.length > 0 ? '+ Tambah' : 'Pilih Foto'}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    disabled={isBusy}
-                    onChange={(e) => {
-                      void handleFilesSelected(slot.id, e.target.files);
-                      e.target.value = '';
-                    }}
-                    className="hidden"
-                  />
-                </label>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <label
+                    title="Langsung buka kamera belakang HP"
+                    className="min-h-[36px] px-2.5 rounded-lg iforte-btn-primary text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer touch-manipulation active:scale-95 transition-transform"
+                  >
+                    {isBusy ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Camera className="w-3.5 h-3.5" />
+                    )}
+                    <span>{slotPhotos.length > 0 ? '+ Kamera' : 'Kamera'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      disabled={isBusy}
+                      onChange={(e) => {
+                        void handleFilesSelected(slot.id, e.target.files);
+                        e.target.value = '';
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+
+                  <label
+                    title="Pilih foto dari galeri perangkat"
+                    className="min-h-[36px] px-2 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-[#00478A] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer touch-manipulation active:scale-95 transition-transform"
+                  >
+                    <ImageIcon className="w-3.5 h-3.5" />
+                    <span>Galeri</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      disabled={isBusy}
+                      onChange={(e) => {
+                        void handleFilesSelected(slot.id, e.target.files);
+                        e.target.value = '';
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
               </div>
 
               {slotPhotos.length > 0 && (

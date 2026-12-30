@@ -45,9 +45,14 @@ export interface SiteOdpPort {
   updatedAt: number;
 }
 
-export type TicketPhotoSlot = 'kejadian' | 'jb_baru' | 'kegiatan_cir';
+export type TicketPhotoSlot = 'foto_otdr' | 'kejadian' | 'jb_baru' | 'kegiatan_cir';
 
 export const TICKET_PHOTO_SLOTS: Array<{ id: TicketPhotoSlot; label: string; hint: string }> = [
+  {
+    id: 'foto_otdr',
+    label: 'Foto Hasil OTDR',
+    hint: 'Foto layar / trace OTDR jarak putus & redaman',
+  },
   {
     id: 'kejadian',
     label: 'Foto Lokasi Kejadian',
@@ -299,11 +304,46 @@ export interface OtdrResult {
   computedAt: number;
 }
 
+export interface NocTicketMeta {
+  trIndosat?: string;
+  ttFlp?: string;
+  trDescription?: string;
+  priority?: string;
+  severity?: string;
+  area?: string;
+  spanProblemRaw?: string;
+  siteAName?: string;
+  siteBName?: string;
+  siteACode?: string;
+  siteBCode?: string;
+  siteACid?: string;
+  siteBCid?: string;
+  ringAreaId?: string;
+  spanCid?: string;
+  segmentId?: string;
+  spanLengthMeters?: number;
+  issueCategory?: string;
+  downTime?: string;
+  clearTime?: string;
+  duration?: string;
+  rootCause?: string;
+  problemLocation?: string;
+  action?: string;
+  impactService?: string;
+  nocStatus?: string;
+  vendor?: string;
+  picHp?: string;
+  note?: string;
+  rawText?: string;
+}
+
 export interface OtdrTicket extends OtdrResult {
   id: string;
   title: string;
   status: OtdrTicketStatus;
   notes: string;
+  hasOtdrPlot?: boolean; // false jika tiket baru dibuat dari tempel WA NOC & belum diukur OTDR
+  noc?: NocTicketMeta;
   cir?: TicketCirData;
   photos?: PhotoRef[];
   createdAt: number;
@@ -399,7 +439,7 @@ export function getLinkedChangeCoreSpans(jointboxes: Jointbox[]): LinkedChangeCo
 
 export type MapTypeMode = 'roadmap' | 'hybrid' | 'terrain';
 export type MapLayerFilter = 'all' | 'site' | 'jb' | 'marker' | 'site_jb';
-export type ActiveTab = 'sites' | 'jointboxes' | 'otdr' | 'markers';
+export type ActiveTab = 'sites' | 'jointboxes' | 'otdr' | 'markers' | 'tickets';
 
 export interface MapPickTarget {
   type: 'site' | 'jointbox' | 'marker' | 'backbone-origin' | 'backbone-dest';
