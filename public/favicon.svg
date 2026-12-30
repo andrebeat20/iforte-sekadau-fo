@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00386B"/>
+      <stop offset="55%" stop-color="#005BAC"/>
+      <stop offset="100%" stop-color="#0074D4"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <!-- Signal waves -->
+  <path d="M21 20a14 14 0 0 1 0 14" fill="none" stroke="#7DD3FC" stroke-width="3" stroke-linecap="round"/>
+  <path d="M43 20a14 14 0 0 0 0 14" fill="none" stroke="#7DD3FC" stroke-width="3" stroke-linecap="round"/>
+  <path d="M15 15a21 21 0 0 1 0 24" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" opacity="0.75"/>
+  <path d="M49 15a21 21 0 0 0 0 24" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" opacity="0.75"/>
+  <!-- Tower beacon & mast -->
+  <circle cx="32" cy="27" r="4" fill="#FFFFFF"/>
+  <path d="M32 31 L22 54 M32 31 L42 54" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M25.5 46 H38.5 M27.8 39.5 H36.2" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+  <path d="M18 54 H46" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
+</svg>

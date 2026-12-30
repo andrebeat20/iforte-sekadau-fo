@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AlertCircle, Eye, EyeOff, Loader2, Lock, ShieldCheck, User } from 'lucide-react';
 import { TowerIcon } from '../common/FieldIcons';
+import { InstallAppCard } from '../common/InstallAppCard';
 import type { TeamAuthUser } from '../../services/teamSyncService';
 import { isTeamSyncConfigured, signInTeam } from '../../services/teamSyncService';
 
@@ -149,6 +150,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoggedIn }) => {
             Pendaftaran mandiri dinonaktifkan. Hubungi Admin Tim untuk pembuatan atau reset akun.
           </p>
         </form>
+      </div>
+
+      {/* Tombol Install Aplikasi (otomatis hilang jika sudah dibuka sebagai aplikasi terpasang) */}
+      <div className="w-full max-w-sm mt-3">
+        <InstallAppCard />
       </div>
     </div>
   );

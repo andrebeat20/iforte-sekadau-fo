@@ -23,6 +23,7 @@ import {
 } from '../../services/backupService';
 import type { TeamAuthUser, TeamSyncStatus } from '../../services/teamSyncService';
 import { isTeamSyncConfigured } from '../../services/teamSyncService';
+import { InstallAppCard } from '../common/InstallAppCard';
 
 interface BackupSyncModalProps {
   open: boolean;
@@ -267,6 +268,9 @@ export const BackupSyncModal: React.FC<BackupSyncModalProps> = ({
               </div>
             )}
           </div>
+
+          {/* Pasang sebagai Aplikasi HP / Tablet */}
+          <InstallAppCard compact />
 
           {/* 2. Export Section */}
           <div className="space-y-2 pt-1 border-t border-slate-200">
