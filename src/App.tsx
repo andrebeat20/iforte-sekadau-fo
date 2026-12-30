@@ -1389,7 +1389,7 @@ export default function App() {
           {/* Native Rounded Mobile Bottom Sheet */}
           <section
             aria-hidden={!mobileSheetOpen}
-            className={`fixed inset-x-0 z-30 bg-[#F3F7FC] rounded-t-[24px] border-t border-blue-200/80 shadow-[0_-12px_36px_rgba(0,40,85,0.22)] flex flex-col overflow-hidden gpu-sheet select-text ${
+            className={`fixed inset-x-0 z-30 bg-[#F3F7FC] rounded-t-[24px] border-t border-sky-300/30 shadow-[0_-12px_36px_rgba(0,20,45,0.34)] flex flex-col overflow-hidden gpu-sheet select-text ${
               mobileSheetTall ? 'h-[78vh]' : 'h-[54vh]'
             }`}
             style={{
@@ -1398,71 +1398,74 @@ export default function App() {
               pointerEvents: mobileSheetOpen ? 'auto' : 'none',
             }}
           >
-            {/* Drag Handle Bar (tap to toggle height) */}
-            <button
-              type="button"
-              onClick={() => setMobileSheetTall((t) => !t)}
-              aria-label={mobileSheetTall ? 'Perkecil Panel' : 'Perbesar Panel'}
-              className="w-full pt-2.5 pb-1 bg-white flex justify-center shrink-0 cursor-pointer touch-manipulation"
-            >
-              <span className="w-10 h-1 rounded-full bg-slate-300" />
-            </button>
+            {/* Dark Navy-Blue Gradient Sheet Header */}
+            <div className="iforte-header-bg text-white shrink-0 border-b border-sky-300/25">
+              {/* Drag Handle Bar (tap to toggle height) */}
+              <button
+                type="button"
+                onClick={() => setMobileSheetTall((t) => !t)}
+                aria-label={mobileSheetTall ? 'Perkecil Panel' : 'Perbesar Panel'}
+                className="w-full pt-2.5 pb-1 flex justify-center cursor-pointer touch-manipulation"
+              >
+                <span className="w-10 h-1 rounded-full bg-white/40" />
+              </button>
 
-            <div className="px-4 pb-2.5 pt-0.5 border-b border-slate-200/90 flex items-center justify-between gap-2 shrink-0 bg-white">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="text-[13px] font-extrabold text-[#00386B] truncate">
-                  {activeTab === 'sites' && 'Daftar Site / ODP'}
-                  {activeTab === 'jointboxes' && 'Jointbox & Core'}
-                  {activeTab === 'otdr' && 'Pelacak Titik Putus OTDR'}
-                  {activeTab === 'markers' && 'Marker & Jalur'}
-                </span>
-                {activeTab === 'sites' && (
-                  <span className="px-2 py-0.5 rounded-full bg-[#E6F1FC] text-[#005BAC] text-[10px] font-extrabold font-mono-num">
-                    {db.sites.length}
+              <div className="px-4 pb-2.5 pt-0.5 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-[13px] font-extrabold text-white truncate">
+                    {activeTab === 'sites' && 'Daftar Site / ODP'}
+                    {activeTab === 'jointboxes' && 'Jointbox & Core'}
+                    {activeTab === 'otdr' && 'Pelacak Titik Putus OTDR'}
+                    {activeTab === 'markers' && 'Marker & Jalur'}
                   </span>
-                )}
-                {activeTab === 'jointboxes' && (
-                  <span className="px-2 py-0.5 rounded-full bg-[#E6F1FC] text-[#005BAC] text-[10px] font-extrabold font-mono-num">
-                    {db.jointboxes.length}
-                  </span>
-                )}
-                {activeTab === 'markers' && (
-                  <span className="px-2 py-0.5 rounded-full bg-[#E6F1FC] text-[#005BAC] text-[10px] font-extrabold font-mono-num">
-                    {db.markers.length}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setMobileSheetTall((t) => !t)}
-                  title={mobileSheetTall ? 'Perkecil Panel' : 'Perbesar Panel'}
-                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-blue-50 text-[#005BAC] flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
-                >
-                  {mobileSheetTall ? (
-                    <ChevronDown className="w-4 h-4" />
-                  ) : (
-                    <ChevronUp className="w-4 h-4" />
+                  {activeTab === 'sites' && (
+                    <span className="px-2 py-0.5 rounded-full bg-white/15 border border-white/25 text-sky-100 text-[10px] font-extrabold font-mono-num">
+                      {db.sites.length}
+                    </span>
                   )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMobileSheetOpen(false)}
-                  title="Tutup Panel"
-                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                  {activeTab === 'jointboxes' && (
+                    <span className="px-2 py-0.5 rounded-full bg-white/15 border border-white/25 text-sky-100 text-[10px] font-extrabold font-mono-num">
+                      {db.jointboxes.length}
+                    </span>
+                  )}
+                  {activeTab === 'markers' && (
+                    <span className="px-2 py-0.5 rounded-full bg-white/15 border border-white/25 text-sky-100 text-[10px] font-extrabold font-mono-num">
+                      {db.markers.length}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setMobileSheetTall((t) => !t)}
+                    title={mobileSheetTall ? 'Perkecil Panel' : 'Perbesar Panel'}
+                    className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+                  >
+                    {mobileSheetTall ? (
+                      <ChevronDown className="w-4 h-4" />
+                    ) : (
+                      <ChevronUp className="w-4 h-4" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMobileSheetOpen(false)}
+                    title="Tutup Panel"
+                    className="w-8 h-8 rounded-full bg-white/15 hover:bg-red-500/40 text-white flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             </div>
 
             <div className="flex-1 overflow-y-auto scroll-area">{renderActivePanel()}</div>
           </section>
 
-          {/* Modern Native Bottom Navigation Dock */}
+          {/* Modern Native Dark Navy-Blue Bottom Navigation Dock (menyatu dengan Gesture Bar HP) */}
           <nav
-            className={`fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200/80 shadow-[0_-6px_24px_rgba(0,40,85,0.14)] safe-bottom ${
+            className={`fixed bottom-0 inset-x-0 z-40 iforte-nav-dark-bg border-t border-sky-300/25 shadow-[0_-8px_28px_rgba(0,20,45,0.36)] safe-bottom ${
               mobileSheetOpen ? '' : 'rounded-t-[20px]'
             }`}
           >
@@ -1478,16 +1481,18 @@ export default function App() {
                   >
                     <span
                       className={`relative w-12 h-7 rounded-full flex items-center justify-center transition-colors ${
-                        active ? 'bg-[#E6F1FC] text-[#005BAC]' : 'text-slate-500'
+                        active
+                          ? 'bg-white text-[#00356B] shadow-[0_2px_10px_rgba(56,189,248,0.4)]'
+                          : 'text-sky-100/80'
                       }`}
                     >
                       <Icon className="w-[18px] h-[18px]" />
                       {typeof badge === 'number' && badge > 0 && (
                         <span
-                          className={`absolute -top-1 right-0.5 min-w-[16px] h-[16px] px-1 rounded-full text-[9px] font-extrabold font-mono-num flex items-center justify-center ring-2 ring-white ${
+                          className={`absolute -top-1 right-0.5 min-w-[16px] h-[16px] px-1 rounded-full text-[9px] font-extrabold font-mono-num flex items-center justify-center ring-2 ${
                             active
-                              ? 'bg-[#005BAC] text-white'
-                              : 'bg-slate-700 text-white'
+                              ? 'bg-[#0074D4] text-white ring-white'
+                              : 'bg-[#38BDF8] text-[#001B38] ring-[#002850]'
                           }`}
                         >
                           {badge > 99 ? '99+' : badge}
@@ -1496,7 +1501,7 @@ export default function App() {
                     </span>
                     <span
                       className={`text-[10.5px] leading-none tracking-tight ${
-                        active ? 'font-extrabold text-[#005BAC]' : 'font-semibold text-slate-600'
+                        active ? 'font-extrabold text-white' : 'font-semibold text-sky-100/80'
                       }`}
                     >
                       {label}

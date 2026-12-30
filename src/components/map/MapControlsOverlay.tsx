@@ -89,9 +89,9 @@ export const MapControlsOverlay: React.FC<MapControlsOverlayProps> = React.memo(
 
     return (
       <>
-        {/* Top-Right Map Type Switcher: Peta | Satelit | Kontur (Sleek Segmented Pill) */}
+        {/* Top-Right Map Type Switcher: Peta | Satelit | Kontur (Matching Dark Blue-Black Pill) */}
         <div
-          className={`absolute z-20 flex items-center bg-white/95 p-1 rounded-full border border-slate-200/90 shadow-[0_4px_14px_rgba(15,23,42,0.18)] ${
+          className={`absolute z-20 flex items-center iforte-pill-dark p-1 rounded-full border border-sky-300/25 shadow-[0_6px_18px_rgba(0,20,45,0.34)] ${
             isDesktop ? 'top-3 right-3' : 'top-[70px] right-3'
           }`}
         >
@@ -112,8 +112,8 @@ export const MapControlsOverlay: React.FC<MapControlsOverlayProps> = React.memo(
                   isDesktop ? 'px-3 h-[34px] text-xs' : 'px-2.5 h-[32px] text-[11px]'
                 } ${
                   active
-                    ? 'bg-[#005BAC] text-white shadow-xs'
-                    : 'bg-transparent text-slate-700 hover:bg-slate-100'
+                    ? 'bg-white text-[#00356B] shadow-xs'
+                    : 'bg-transparent text-sky-100/85 hover:bg-white/10'
                 }`}
                 aria-pressed={active}
               >
@@ -126,9 +126,9 @@ export const MapControlsOverlay: React.FC<MapControlsOverlayProps> = React.memo(
 
         {/* Map Layer Filter: Semua | Site | JB | Mark | Site + JB */}
         {isDesktop ? (
-          <div className="absolute top-[58px] right-3 z-20 flex items-center bg-white/95 p-1 rounded-full border border-slate-200/90 shadow-[0_4px_14px_rgba(15,23,42,0.15)]">
+          <div className="absolute top-[58px] right-3 z-20 flex items-center iforte-pill-dark p-1 rounded-full border border-sky-300/25 shadow-[0_6px_18px_rgba(0,20,45,0.3)]">
             <span
-              className="w-7 h-7 rounded-full flex items-center justify-center bg-blue-50 text-[#005BAC] mr-0.5"
+              className="w-7 h-7 rounded-full flex items-center justify-center bg-white/10 text-sky-200 mr-0.5"
               title="Filter Tampilan Peta"
             >
               <Layers className="w-3.5 h-3.5" />
@@ -142,8 +142,8 @@ export const MapControlsOverlay: React.FC<MapControlsOverlayProps> = React.memo(
                   onClick={() => onChangeMapFilter(opt.id)}
                   className={`px-2.5 h-[30px] rounded-full text-[11px] font-bold cursor-pointer transition-colors ${
                     active
-                      ? 'bg-[#005BAC] text-white shadow-xs'
-                      : 'bg-transparent text-slate-700 hover:bg-slate-100'
+                      ? 'bg-white text-[#00356B] shadow-xs'
+                      : 'bg-transparent text-sky-100/85 hover:bg-white/10'
                   }`}
                   aria-pressed={active}
                 >
@@ -157,10 +157,10 @@ export const MapControlsOverlay: React.FC<MapControlsOverlayProps> = React.memo(
             <button
               type="button"
               onClick={() => setMobileFilterOpen((o) => !o)}
-              className={`h-[40px] px-3 rounded-full border shadow-[0_4px_14px_rgba(15,23,42,0.18)] flex items-center gap-1.5 text-[11px] font-bold cursor-pointer touch-manipulation active:scale-95 transition-transform ${
+              className={`h-[40px] px-3 rounded-full border shadow-[0_6px_18px_rgba(0,20,45,0.34)] flex items-center gap-1.5 text-[11px] font-bold cursor-pointer touch-manipulation active:scale-95 transition-transform ${
                 mapFilter !== 'all'
-                  ? 'bg-[#005BAC] text-white border-[#00478A]'
-                  : 'bg-white/95 text-slate-800 border-slate-200/90'
+                  ? 'bg-white text-[#00356B] border-white'
+                  : 'iforte-pill-dark text-white border-sky-300/25'
               }`}
               aria-expanded={mobileFilterOpen}
             >
@@ -174,7 +174,7 @@ export const MapControlsOverlay: React.FC<MapControlsOverlayProps> = React.memo(
             </button>
 
             {mobileFilterOpen && (
-              <div className="mt-1.5 w-40 bg-white rounded-2xl border border-slate-200 shadow-[0_10px_28px_rgba(15,23,42,0.22)] p-1.5 space-y-0.5">
+              <div className="mt-1.5 w-40 iforte-pill-dark rounded-2xl border border-sky-300/25 shadow-[0_12px_30px_rgba(0,20,45,0.45)] p-1.5 space-y-0.5">
                 {MAP_FILTER_OPTIONS.map((opt) => {
                   const active = mapFilter === opt.id;
                   return (
@@ -187,8 +187,8 @@ export const MapControlsOverlay: React.FC<MapControlsOverlayProps> = React.memo(
                       }}
                       className={`w-full min-h-[38px] px-3 rounded-xl text-left text-xs font-bold flex items-center justify-between cursor-pointer ${
                         active
-                          ? 'bg-[#E6F1FC] text-[#005BAC]'
-                          : 'bg-white text-slate-700 hover:bg-slate-50'
+                          ? 'bg-white text-[#00356B]'
+                          : 'bg-transparent text-sky-100 hover:bg-white/10'
                       }`}
                     >
                       <span>{opt.label}</span>
@@ -332,10 +332,10 @@ export const MapControlsOverlay: React.FC<MapControlsOverlayProps> = React.memo(
               type="button"
               onClick={onToggleSavedRoutes}
               title={showSavedRoutes ? 'Sembunyikan Jalur Tersimpan' : 'Tampilkan Jalur Tersimpan'}
-              className={`h-11 sm:h-11 min-w-[44px] sm:px-3.5 rounded-full border shadow-[0_4px_14px_rgba(15,23,42,0.22)] flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer active:scale-95 transition-transform ${
+              className={`h-11 sm:h-11 min-w-[44px] sm:px-3.5 rounded-full border shadow-[0_6px_18px_rgba(0,20,45,0.34)] flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer active:scale-95 transition-transform ${
                 showSavedRoutes
-                  ? 'bg-[#00386B] text-white border-[#00284D]'
-                  : 'bg-white text-slate-700 border-slate-200/90 hover:bg-slate-50'
+                  ? 'bg-white text-[#00356B] border-white'
+                  : 'iforte-pill-dark text-sky-100 border-sky-300/25 hover:brightness-110'
               }`}
             >
               <Route className="w-[18px] h-[18px]" />
@@ -347,10 +347,10 @@ export const MapControlsOverlay: React.FC<MapControlsOverlayProps> = React.memo(
             type="button"
             onClick={onToggleMeasureMode}
             title="Alat Ukur Jarak"
-            className={`h-12 sm:h-11 min-w-[48px] sm:min-w-[44px] sm:px-3.5 rounded-full border shadow-[0_4px_14px_rgba(15,23,42,0.22)] flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer active:scale-95 transition-transform ${
+            className={`h-12 sm:h-11 min-w-[48px] sm:min-w-[44px] sm:px-3.5 rounded-full border shadow-[0_6px_18px_rgba(0,20,45,0.34)] flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer active:scale-95 transition-transform ${
               measureMode
-                ? 'bg-orange-600 text-white border-orange-700 ring-2 ring-white'
-                : 'bg-white text-slate-700 border-slate-200/90 hover:bg-slate-50'
+                ? 'bg-orange-600 text-white border-orange-400 ring-2 ring-white'
+                : 'iforte-pill-dark text-white border-sky-300/25 hover:brightness-110'
             }`}
           >
             <Ruler className="w-5 h-5 sm:w-4 sm:h-4" />
@@ -362,7 +362,7 @@ export const MapControlsOverlay: React.FC<MapControlsOverlayProps> = React.memo(
             onClick={onLocateGps}
             disabled={gpsLoading}
             title="Lokasi GPS Saya"
-            className="h-12 sm:h-11 min-w-[48px] sm:min-w-[44px] sm:px-3.5 rounded-full iforte-btn-primary text-white ring-2 ring-white shadow-[0_6px_18px_rgba(0,91,172,0.4)] flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer active:scale-95 transition-transform disabled:opacity-60"
+            className="h-12 sm:h-11 min-w-[48px] sm:min-w-[44px] sm:px-3.5 rounded-full iforte-header-bg text-white ring-2 ring-sky-200/80 shadow-[0_6px_20px_rgba(0,27,56,0.5)] flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer active:scale-95 transition-transform disabled:opacity-60"
           >
             {gpsLoading ? (
               <Loader2 className="w-5 h-5 sm:w-4 sm:h-4 animate-spin text-white" />

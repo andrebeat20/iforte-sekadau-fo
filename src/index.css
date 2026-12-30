@@ -44,7 +44,15 @@
 }
 
 .iforte-header-bg {
-  background: linear-gradient(135deg, #002F5C 0%, #0054A6 55%, #0074D4 100%);
+  background: linear-gradient(135deg, #001B38 0%, #00356B 52%, #005BAC 100%);
+}
+
+.iforte-nav-dark-bg {
+  background: linear-gradient(180deg, #003870 0%, #002347 58%, #001B38 100%);
+}
+
+.iforte-pill-dark {
+  background: linear-gradient(135deg, rgba(0, 27, 56, 0.94) 0%, rgba(0, 48, 96, 0.94) 100%);
 }
 
 .iforte-btn-primary {
