@@ -33,7 +33,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoggedIn }) => {
 
   return (
     <div className="w-full h-full bg-[#EFF6FF] flex flex-col items-center justify-center p-4 overflow-y-auto">
-      <div className="w-full max-w-sm bg-white rounded-lg border border-blue-200 shadow-lg overflow-hidden">
+      <div className="w-full max-w-sm bg-white rounded-2xl border border-blue-200/80 shadow-[0_14px_38px_rgba(0,40,85,0.14)] overflow-hidden">
         {/* Brand Header */}
         <div className="iforte-header-bg px-5 py-5 text-white border-b-2 border-[#38BDF8]">
           <div className="flex items-center justify-between gap-2">
@@ -120,7 +120,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoggedIn }) => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full min-h-[46px] rounded iforte-btn-primary text-sm font-bold shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 touch-manipulation"
+            className="w-full min-h-[48px] rounded-xl iforte-btn-primary text-sm font-bold shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 active:scale-[0.99] transition-transform touch-manipulation"
           >
             {loading ? (
               <>

@@ -1345,75 +1345,114 @@ export default function App() {
       {/* MOBILE & TABLET PORTRAIT */}
       {!isDesktop && (
         <>
-          <div className="fixed top-2.5 left-2.5 right-2.5 z-20 flex items-center justify-between gap-2 pointer-events-none">
-            <div className="min-h-[44px] px-3 rounded-md iforte-header-bg text-white border border-sky-300/40 shadow-md flex items-center gap-2 min-w-0 pointer-events-auto">
-              <span className="px-1.5 py-0.5 rounded bg-white text-[#005BAC] text-[10px] font-bold shrink-0">
-                iForte
-              </span>
-              <div className="leading-tight min-w-0">
-                <p className="text-xs font-bold truncate">Field FO - Area Sekadau</p>
-                <p className="text-[10px] text-sky-100 truncate">Sanggau - Sekadau</p>
+          {/* Unified Sleek Floating Top App Bar */}
+          <div className="fixed top-2.5 left-3 right-3 z-20 pointer-events-none">
+            <div className="min-h-[52px] px-3 py-1.5 rounded-2xl iforte-header-bg text-white border border-white/20 shadow-[0_8px_24px_rgba(0,40,85,0.3)] flex items-center justify-between gap-2.5 pointer-events-auto">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="px-2 py-1 rounded-xl bg-white text-[#005BAC] text-[11px] font-extrabold tracking-tight shadow-xs shrink-0">
+                  iForte
+                </span>
+                <div className="leading-tight min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <p className="text-[13px] font-bold tracking-tight truncate">
+                      Field FO - Area Sekadau
+                    </p>
+                    {!isOnline && <WifiOff className="w-3.5 h-3.5 text-amber-300 shrink-0" />}
+                  </div>
+                  <p className="text-[10.5px] text-sky-100/90 truncate mt-0.5">
+                    Koridor Sanggau - Sekadau
+                  </p>
+                </div>
               </div>
-              {!isOnline && <WifiOff className="w-3.5 h-3.5 text-amber-300 shrink-0" />}
-            </div>
 
-            <button
-              type="button"
-              onClick={() => setBackupModalOpen(true)}
-              title="Sinkronisasi Tim Real-Time & Backup KML/JSON"
-              className="touch-target px-3 rounded-md bg-white text-[#005BAC] border border-[#005BAC]/40 shadow-md flex items-center gap-1.5 text-xs font-bold shrink-0 cursor-pointer pointer-events-auto"
-            >
-              {teamSyncStatus === 'live' && (
-                <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-              )}
-              {teamSyncStatus === 'live' || teamSyncStatus === 'syncing' ? (
-                <Cloud className="w-4 h-4 text-[#005BAC]" />
-              ) : (
-                <Database className="w-4 h-4 text-[#005BAC]" />
-              )}
-              <span>{teamSyncStatus === 'live' ? 'Tim' : 'Data'}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setBackupModalOpen(true)}
+                title="Sinkronisasi Tim Real-Time & Backup KML/JSON"
+                className="min-h-[36px] px-2.5 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition-transform text-white border border-white/25 flex items-center gap-1.5 text-[11px] font-bold shrink-0 cursor-pointer touch-manipulation"
+              >
+                {teamSyncStatus === 'live' ? (
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)] shrink-0" />
+                ) : teamSyncStatus === 'syncing' ? (
+                  <span className="w-2 h-2 rounded-full bg-amber-300 shrink-0" />
+                ) : null}
+                {teamSyncStatus === 'live' || teamSyncStatus === 'syncing' ? (
+                  <Cloud className="w-3.5 h-3.5 text-sky-100" />
+                ) : (
+                  <Database className="w-3.5 h-3.5 text-sky-100" />
+                )}
+                <span>{teamSyncStatus === 'live' ? 'Tim' : 'Data'}</span>
+              </button>
+            </div>
           </div>
 
+          {/* Native Rounded Mobile Bottom Sheet */}
           <section
             aria-hidden={!mobileSheetOpen}
-            className={`fixed inset-x-0 z-30 bg-[#F3F7FC] border-t-2 border-[#005BAC] shadow-xl flex flex-col gpu-sheet select-text ${
-              mobileSheetTall ? 'h-[76vh]' : 'h-[52vh]'
+            className={`fixed inset-x-0 z-30 bg-[#F3F7FC] rounded-t-[24px] border-t border-blue-200/80 shadow-[0_-12px_36px_rgba(0,40,85,0.22)] flex flex-col overflow-hidden gpu-sheet select-text ${
+              mobileSheetTall ? 'h-[78vh]' : 'h-[54vh]'
             }`}
             style={{
-              bottom: 'calc(58px + env(safe-area-inset-bottom, 0px))',
+              bottom: 'calc(64px + env(safe-area-inset-bottom, 0px))',
               transform: mobileSheetOpen ? 'translateY(0)' : 'translateY(115%)',
               pointerEvents: mobileSheetOpen ? 'auto' : 'none',
             }}
           >
-            <div className="px-3.5 py-2 border-b border-blue-200 flex items-center justify-between gap-2 shrink-0 bg-white">
-              <span className="text-xs font-bold text-[#003E78]">
-                {activeTab === 'sites' && `Daftar Site / ODP (${db.sites.length})`}
-                {activeTab === 'jointboxes' && `Jointbox & Core (${db.jointboxes.length})`}
-                {activeTab === 'otdr' && 'Pelacak Titik Putus OTDR'}
-                {activeTab === 'markers' && `Marker & Jalur (${db.markers.length})`}
-              </span>
+            {/* Drag Handle Bar (tap to toggle height) */}
+            <button
+              type="button"
+              onClick={() => setMobileSheetTall((t) => !t)}
+              aria-label={mobileSheetTall ? 'Perkecil Panel' : 'Perbesar Panel'}
+              className="w-full pt-2.5 pb-1 bg-white flex justify-center shrink-0 cursor-pointer touch-manipulation"
+            >
+              <span className="w-10 h-1 rounded-full bg-slate-300" />
+            </button>
+
+            <div className="px-4 pb-2.5 pt-0.5 border-b border-slate-200/90 flex items-center justify-between gap-2 shrink-0 bg-white">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-[13px] font-extrabold text-[#00386B] truncate">
+                  {activeTab === 'sites' && 'Daftar Site / ODP'}
+                  {activeTab === 'jointboxes' && 'Jointbox & Core'}
+                  {activeTab === 'otdr' && 'Pelacak Titik Putus OTDR'}
+                  {activeTab === 'markers' && 'Marker & Jalur'}
+                </span>
+                {activeTab === 'sites' && (
+                  <span className="px-2 py-0.5 rounded-full bg-[#E6F1FC] text-[#005BAC] text-[10px] font-extrabold font-mono-num">
+                    {db.sites.length}
+                  </span>
+                )}
+                {activeTab === 'jointboxes' && (
+                  <span className="px-2 py-0.5 rounded-full bg-[#E6F1FC] text-[#005BAC] text-[10px] font-extrabold font-mono-num">
+                    {db.jointboxes.length}
+                  </span>
+                )}
+                {activeTab === 'markers' && (
+                  <span className="px-2 py-0.5 rounded-full bg-[#E6F1FC] text-[#005BAC] text-[10px] font-extrabold font-mono-num">
+                    {db.markers.length}
+                  </span>
+                )}
+              </div>
 
               <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => setMobileSheetTall((t) => !t)}
                   title={mobileSheetTall ? 'Perkecil Panel' : 'Perbesar Panel'}
-                  className="w-9 h-9 rounded hover:bg-blue-50 text-[#005BAC] flex items-center justify-center cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-blue-50 text-[#005BAC] flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
                 >
                   {mobileSheetTall ? (
-                    <ChevronDown className="w-5 h-5" />
+                    <ChevronDown className="w-4 h-4" />
                   ) : (
-                    <ChevronUp className="w-5 h-5" />
+                    <ChevronUp className="w-4 h-4" />
                   )}
                 </button>
                 <button
                   type="button"
                   onClick={() => setMobileSheetOpen(false)}
                   title="Tutup Panel"
-                  className="w-9 h-9 rounded hover:bg-blue-50 text-[#005BAC] flex items-center justify-center cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -1421,8 +1460,13 @@ export default function App() {
             <div className="flex-1 overflow-y-auto scroll-area">{renderActivePanel()}</div>
           </section>
 
-          <nav className="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-blue-200 shadow-[0_-2px_8px_rgba(0,91,172,0.12)] safe-bottom">
-            <div className="grid grid-cols-4 h-[58px]">
+          {/* Modern Native Bottom Navigation Dock */}
+          <nav
+            className={`fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200/80 shadow-[0_-6px_24px_rgba(0,40,85,0.14)] safe-bottom ${
+              mobileSheetOpen ? '' : 'rounded-t-[20px]'
+            }`}
+          >
+            <div className="grid grid-cols-4 h-[64px] px-1.5">
               {navItems.map(({ id, label, Icon, badge }) => {
                 const active = activeTab === id && mobileSheetOpen;
                 return (
@@ -1430,15 +1474,32 @@ export default function App() {
                     key={id}
                     type="button"
                     onClick={() => handleMobileTabPress(id)}
-                    className={`relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold touch-manipulation cursor-pointer ${
-                      active ? 'text-[#005BAC] bg-[#EFF6FF]' : 'text-slate-600'
-                    }`}
+                    className="relative flex flex-col items-center justify-center gap-1 touch-manipulation cursor-pointer active:scale-95 transition-transform"
                   >
-                    {active && <span className="absolute top-0 inset-x-0 h-[3px] bg-[#005BAC]" />}
-                    <Icon className="w-4 h-4" />
-                    <span className="leading-none">
+                    <span
+                      className={`relative w-12 h-7 rounded-full flex items-center justify-center transition-colors ${
+                        active ? 'bg-[#E6F1FC] text-[#005BAC]' : 'text-slate-500'
+                      }`}
+                    >
+                      <Icon className="w-[18px] h-[18px]" />
+                      {typeof badge === 'number' && badge > 0 && (
+                        <span
+                          className={`absolute -top-1 right-0.5 min-w-[16px] h-[16px] px-1 rounded-full text-[9px] font-extrabold font-mono-num flex items-center justify-center ring-2 ring-white ${
+                            active
+                              ? 'bg-[#005BAC] text-white'
+                              : 'bg-slate-700 text-white'
+                          }`}
+                        >
+                          {badge > 99 ? '99+' : badge}
+                        </span>
+                      )}
+                    </span>
+                    <span
+                      className={`text-[10.5px] leading-none tracking-tight ${
+                        active ? 'font-extrabold text-[#005BAC]' : 'font-semibold text-slate-600'
+                      }`}
+                    >
                       {label}
-                      {typeof badge === 'number' && badge > 0 ? ` (${badge})` : ''}
                     </span>
                   </button>
                 );
@@ -1448,17 +1509,17 @@ export default function App() {
         </>
       )}
 
-      {/* Lightweight Toast */}
+      {/* Lightweight Floating Pill Toast */}
       {toast && (
         <div
-          className={`fixed left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded shadow border text-xs font-bold max-w-[90vw] text-center pointer-events-none ${
-            isDesktop ? 'bottom-5' : 'bottom-[70px]'
+          className={`fixed left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full shadow-lg border text-xs font-bold max-w-[90vw] text-center pointer-events-none ${
+            isDesktop ? 'bottom-5' : 'bottom-[78px]'
           } ${
             toast.tone === 'ok'
-              ? 'bg-green-800 text-white border-green-900'
+              ? 'bg-emerald-700 text-white border-emerald-600'
               : toast.tone === 'err'
-              ? 'bg-red-800 text-white border-red-900'
-              : 'bg-gray-900 text-white border-gray-800'
+              ? 'bg-red-700 text-white border-red-600'
+              : 'bg-slate-900 text-white border-slate-700'
           }`}
         >
           {toast.text}
